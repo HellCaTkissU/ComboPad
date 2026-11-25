@@ -1,0 +1,32 @@
+name: Сборка
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows (ComboPad.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сборка
+        run: |
+          cmake -S windows -B build -A x64
+          cmake --build build --config Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ComboPad-Windows
+          path: build/Release/ComboPad.exe
+
+  ipad:
+    name: iPad (ComboPad.ipa)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сборка
+        run: bash ipad/build-ipa.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ComboPad-iPad
+          path: ipad/ComboPad.ipa

@@ -1,0 +1,9 @@
+build/
+windows/build/
+ipad/build/
+ipad/Payload/
+*.ipa
+xcuserdata/
+.DS_Store
+__pycache__/
+dist/
