@@ -784,7 +784,7 @@ void startUpdateInstall() {
             CloseHandle(pi.hThread);
             CloseHandle(pi.hProcess);
             LOG("Обновление: запущен установщик %s", u8(path).c_str());
-            SetTimer(g.wnd, kExitTimer, 1500, nullptr);  // выйти самим, не дожидаясь установщика
+            quitSoon();  // выйти сразу: установщик ждёт, пока эта копия закроется
         });
     }).detach();
 }

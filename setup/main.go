@@ -86,6 +86,14 @@ func main() {
 	}
 	var code int
 	if yes {
+		if fromComboPad {
+			// Обновление из ComboPad: она запускает установщик и сразу выходит. Ждём её выхода — иначе
+			// новая копия стартует, пока старая ещё закрывается, и уйдёт как «вторая» (копия ComboPad
+			// могла быть запущена и не из папки установки, тогда stopApp её не увидит).
+			if pp := os.Getppid(); pp > 0 {
+				waitPidExit(pp, 15*time.Second)
+			}
+		}
 		c := defaultChoices(dir)
 		c.Lang = lang
 		res := doInstall(self, dir, c, nil)
