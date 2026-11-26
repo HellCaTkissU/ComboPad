@@ -817,3 +817,24 @@ final class PCLink: ObservableObject {
         }
     }
 }
+
+// MARK: - Показ для снимков экрана (DemoScreen): состояние без настоящего ПК.
+
+extension PCLink {
+    func applyDemo(_ screen: String) {
+        switch screen {
+        case "waiting", "onboarding":
+            status = .waiting
+        case "searching":
+            status = .waiting
+            pairing = .searching
+        case "pairing":
+            status = .waiting
+            pairing = .confirm(code: "482 917", pc: "DESKTOP-ARTIST")
+        default:  // connected, settings, monitor
+            status = .connected(peer: "DESKTOP-ARTIST")
+            rttMs = 3.4
+            target = TargetDisplay(width: 2560, height: 1440, name: "Монитор 1")
+        }
+    }
+}

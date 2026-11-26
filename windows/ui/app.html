@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="ru" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ComboPad</title>
+<style>
+:root {
+  --bg: #f3f5fa; --side: #eaeef6; --card: #ffffff; --card2: #f6f8fc; --line: #e1e6f0; --line2: #d3dae8;
+  --text: #0f172a; --muted: #5b6478; --faint: #8a93a7;
+  --accent: #0891b2; --accent2: #4f46e5; --accent-soft: rgba(8, 145, 178, .11); --accent-ink: #fff;
+  --ok: #16a34a; --ok-soft: rgba(22, 163, 74, .12); --warn: #d97706; --warn-soft: rgba(217, 119, 6, .13);
+  --err: #dc2626; --err-soft: rgba(220, 38, 38, .11);
+  --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 6px 24px rgba(15, 23, 42, .06);
+  --screen: #111827; --screen2: #1e293b; --frame: #cbd5e1;
+  --grad: linear-gradient(135deg, #1e1b4b 0%, #0891b2 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0f1e; --side: #0d1326; --card: #111a31; --card2: #0f1730; --line: #1d2945; --line2: #283656;
+    --text: #e6ebf5; --muted: #95a0bd; --faint: #6b7694;
+    --accent: #22d3ee; --accent2: #818cf8; --accent-soft: rgba(34, 211, 238, .12); --accent-ink: #04212b;
+    --ok: #4ade80; --ok-soft: rgba(74, 222, 128, .12); --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, .12);
+    --err: #f87171; --err-soft: rgba(248, 113, 113, .12);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 28px rgba(0, 0, 0, .25);
+    --screen: #050912; --screen2: #0f172a; --frame: #334155;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a0f1e; --side: #0d1326; --card: #111a31; --card2: #0f1730; --line: #1d2945; --line2: #283656;
+  --text: #e6ebf5; --muted: #95a0bd; --faint: #6b7694;
+  --accent: #22d3ee; --accent2: #818cf8; --accent-soft: rgba(34, 211, 238, .12); --accent-ink: #04212b;
+  --ok: #4ade80; --ok-soft: rgba(74, 222, 128, .12); --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, .12);
+  --err: #f87171; --err-soft: rgba(248, 113, 113, .12);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 28px rgba(0, 0, 0, .25);
+  --screen: #050912; --screen2: #0f172a; --frame: #334155;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--text); overflow: hidden;
+  font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; }
+svg { display: block; }
+.app { display: grid; grid-template-columns: 236px 1fr; height: 100vh; }
+
+/* ---------- боковая панель ---------- */
+.side { background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 18px 12px 14px; min-height: 0; }
+.brand { display: flex; align-items: center; gap: 11px; padding: 2px 8px 20px; }
+.brand svg { width: 38px; height: 38px; flex: none; filter: drop-shadow(0 3px 8px rgba(8, 145, 178, .28)); }
+.brand b { font: 650 17px/1.1 "Segoe UI Variable Display", "Segoe UI", system-ui; letter-spacing: -.01em; display: block; }
+.brand span { color: var(--faint); font-size: 12px; }
+nav { display: flex; flex-direction: column; gap: 2px; }
+nav button {
+  display: flex; align-items: center; gap: 11px; width: 100%; border: 0; background: transparent; cursor: pointer;
+  padding: 9px 12px; border-radius: 9px; color: var(--muted); font-weight: 550; text-align: left; position: relative;
+  transition: background .15s, color .15s;
+}
+nav button svg { width: 19px; height: 19px; flex: none; }
+nav button:hover { background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); }
+nav button.on { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+nav button.on::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+nav button .dot { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+.side-foot { margin-top: auto; }
+.pill { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-size: 13px; }
+.pill .led { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--faint); }
+.pill small { display: block; color: var(--faint); font-size: 11.5px; line-height: 1.3; }
+.pill b { font-weight: 600; display: block; line-height: 1.25; }
+.led.ok { background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
+.led.wait { background: var(--warn); animation: pulse 1.6s ease-in-out infinite; }
+.led.bad { background: var(--err); }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--warn-soft); } 50% { box-shadow: 0 0 0 6px var(--warn-soft); } }
+
+/* ---------- содержимое ---------- */
+main { overflow-y: auto; min-height: 0; scroll-behavior: smooth; }
+main::-webkit-scrollbar { width: 10px; } main::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 10px; border: 3px solid var(--bg); }
+.page { display: none; padding: 26px 32px 32px; max-width: 1080px; animation: in .22s ease-out; }
+.page.on { display: block; }
+@keyframes in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+h1 { margin: 0; font: 650 24px/1.2 "Segoe UI Variable Display", "Segoe UI", system-ui; letter-spacing: -.015em; }
+.lead { color: var(--muted); margin: 5px 0 20px; }
+h2 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); }
+.card + .card, .grid + .card, .card + .grid, .grid + .grid { margin-top: 14px; }
+.grid > .card { margin-top: 0; }
+.card .sub { color: var(--muted); font-size: 13px; }
+.grid { display: grid; gap: 14px; }
+.g2 { grid-template-columns: 1fr 1fr; } .g4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 980px) { .g4 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 860px) { .g2 { grid-template-columns: 1fr; } }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 15px; border-radius: 9px;
+  border: 1px solid var(--line2); background: var(--card); cursor: pointer; font-weight: 600; font-size: 13.5px; white-space: nowrap;
+  transition: background .15s, border-color .15s, transform .05s;
+}
+.btn svg { width: 16px; height: 16px; }
+.btn:hover { background: var(--card2); border-color: color-mix(in srgb, var(--accent) 35%, var(--line2)); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
+.btn.danger { color: var(--err); }
+.btn:disabled { opacity: .5; cursor: default; transform: none; }
+.link { color: var(--accent); cursor: pointer; font-weight: 600; text-decoration: none; }
+.link:hover { text-decoration: underline; }
+
+/* ---------- главная: герой ---------- */
+.hero { display: grid; grid-template-columns: 300px 1fr; gap: 26px; align-items: center; padding: 22px 26px; position: relative; overflow: hidden; }
+.hero::after { content: ""; position: absolute; inset: auto -80px -120px auto; width: 340px; height: 340px; border-radius: 50%; background: radial-gradient(closest-side, var(--accent-soft), transparent); pointer-events: none; }
+.hero .art { width: 300px; height: 170px; }
+.hero h1 { font-size: 26px; }
+.status-line { display: flex; align-items: center; gap: 8px; margin: 8px 0 14px; color: var(--muted); font-size: 14px; flex-wrap: wrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px; background: var(--card2); border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.chip svg { width: 14px; height: 14px; }
+.chip.acc { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.chip.ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+.chip.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+.steps { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; counter-reset: s; }
+.steps li { display: flex; gap: 11px; align-items: flex-start; color: var(--muted); }
+.steps li::before { counter-increment: s; content: counter(s); flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--accent); margin-top: 1px; }
+.steps b { color: var(--text); font-weight: 600; }
+
+/* иллюстрация */
+.art .ipad-frame { fill: var(--frame); }
+.art .ipad-screen { fill: var(--screen); }
+.art .pc-frame { fill: var(--frame); }
+.art .pc-screen { fill: var(--screen2); }
+.art .wire { stroke: var(--line2); stroke-width: 2.4; stroke-dasharray: 5 6; fill: none; }
+.art.connected .wire { stroke: var(--accent); stroke-dasharray: none; }
+.art.connecting .wire { stroke: var(--warn); animation: flow 1s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -22; } }
+.art .badge-bg { fill: var(--card); stroke: var(--line2); stroke-width: 1.5; }
+.art.connected .badge-bg { stroke: var(--accent); }
+.art .badge-ic { stroke: var(--muted); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.art.connected .badge-ic { stroke: var(--accent); }
+.art .stroke { fill: none; stroke: #7dd3fc; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.art.connected .stroke { animation: draw 2.8s ease-in-out infinite; }
+@keyframes draw { 0% { stroke-dashoffset: 100; } 55%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -100; } }
+.art .glow { fill: url(#glow); opacity: 0; transition: opacity .4s; }
+.art.connected .glow { opacity: 1; }
+
+/* плитки */
+.tile { padding: 15px 16px; }
+.tile .k { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.tile .k svg { width: 15px; height: 15px; }
+.tile .v { font: 650 20px/1.25 "Segoe UI Variable Display", "Segoe UI", system-ui; margin-top: 7px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .s { color: var(--faint); font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .v.off { color: var(--faint); }
+
+/* список готовности */
+.checks { display: grid; gap: 2px; margin-top: 10px; }
+.check { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 10px 4px; border-top: 1px solid var(--line); }
+.check:first-child { border-top: 0; }
+.ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--card2); color: var(--muted); }
+.ic svg { width: 18px; height: 18px; }
+.ic.ok { background: var(--ok-soft); color: var(--ok); } .ic.warn { background: var(--warn-soft); color: var(--warn); }
+.ic.err { background: var(--err-soft); color: var(--err); } .ic.acc { background: var(--accent-soft); color: var(--accent); }
+.check b { font-weight: 600; display: block; } .check span { color: var(--muted); font-size: 12.5px; }
+
+/* переключатель */
+.sw { position: relative; display: inline-block; vertical-align: middle; width: 42px; height: 24px; flex: none; cursor: pointer; }
+.sw input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.sw i { position: absolute; inset: 0; border-radius: 99px; background: var(--line2); transition: background .18s; }
+.sw i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .18s; }
+.sw input:checked + i { background: var(--accent); }
+.sw input:checked + i::after { transform: translateX(18px); }
+.sw input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line); }
+.row:first-of-type { border-top: 0; }
+.row .t { flex: 1; min-width: 0; } .row .t b { font-weight: 600; display: block; } .row .t span { color: var(--muted); font-size: 12.5px; }
+
+/* карта мониторов */
+.map { position: relative; height: 250px; margin: 14px 0 6px; border-radius: 12px; background: var(--card2); border: 1px dashed var(--line2); }
+.mon {
+  position: absolute; border-radius: 8px; border: 2px solid var(--line2); background: var(--card); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; padding: 6px;
+  transition: border-color .15s, box-shadow .15s, background .15s; overflow: hidden;
+}
+.mon:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line2)); }
+.mon .n { font: 700 22px/1 "Segoe UI Variable Display", "Segoe UI", system-ui; color: var(--faint); }
+.mon .r { font-size: 11px; color: var(--faint); white-space: nowrap; }
+.mon .nm { font-size: 11.5px; color: var(--muted); font-weight: 600; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.mon.sel { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); }
+.mon.sel .n { color: var(--accent); }
+.mon .pen { position: absolute; top: 6px; right: 7px; color: var(--accent); width: 16px; height: 16px; display: none; }
+.mon.sel .pen { display: block; }
+.mon.ipad { border-style: dashed; }
+.map.all .mon { border-color: var(--accent); background: var(--accent-soft); }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--card2); border: 1px solid var(--line); gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 6px 13px; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 13px; color: var(--muted); }
+.seg button.on { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+.note { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: 13px; margin-top: 12px; }
+.note svg { width: 17px; height: 17px; color: var(--accent); flex: none; margin-top: 1px; }
+.note.warn { background: var(--warn-soft); } .note.warn svg { color: var(--warn); }
+.apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+@media (max-width: 980px) { .apps { grid-template-columns: 1fr; } }
+.app-tip { padding: 13px 14px; border-radius: 11px; background: var(--card2); border: 1px solid var(--line); }
+.app-tip b { display: block; margin-bottom: 3px; } .app-tip span { color: var(--muted); font-size: 12.5px; }
+.app-tip code { white-space: nowrap; font: 600 12px "Cascadia Code", Consolas, monospace; color: var(--text); background: var(--card); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; }
+
+/* подключение */
+.big-ic { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 12px; }
+.big-ic svg { width: 24px; height: 24px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0; font-size: 13px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; font-weight: 600; }
+.code-demo { display: flex; gap: 6px; margin: 12px 0 4px; }
+.code-demo span { width: 30px; height: 38px; border-radius: 8px; display: grid; place-items: center; background: var(--card2); border: 1px solid var(--line); font: 700 19px "Segoe UI Variable Display", "Segoe UI"; color: var(--accent); }
+.code-demo span.gap { width: 8px; background: none; border: 0; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+pre.report { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--card2); border: 1px solid var(--line); font: 12.5px/1.5 "Cascadia Code", Consolas, monospace; white-space: pre-wrap; color: var(--text); -webkit-user-select: text; user-select: text; max-height: 260px; overflow: auto; }
+.spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; animation: rot .8s linear infinite; }
+@keyframes rot { to { transform: rotate(360deg); } }
+.about { display: flex; gap: 16px; align-items: center; }
+.about > svg { width: 56px; height: 56px; flex: none; }
+.ver { font-variant-numeric: tabular-nums; }
+.update { display: none; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; margin-bottom: 14px; background: var(--grad); color: #fff; box-shadow: var(--shadow); }
+.update.on { display: flex; }
+.update b { display: block; } .update span { opacity: .85; font-size: 12.5px; }
+.update .btn { margin-left: auto; background: #fff; color: #0f172a; border-color: #fff; }
+
+/* окно с кодом */
+.modal { position: fixed; inset: 0; display: none; place-items: center; background: rgba(5, 9, 20, .55); backdrop-filter: blur(6px); z-index: 10; animation: fade .18s; }
+.modal.on { display: grid; }
+@keyframes fade { from { opacity: 0; } }
+.dialog { width: min(460px, calc(100vw - 40px)); background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px 28px 22px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); text-align: center; animation: pop .22s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes pop { from { transform: scale(.94); opacity: 0; } }
+.dialog .big-ic { margin: 0 auto 12px; }
+.dialog h2 { font-size: 19px; }
+.dialog p { color: var(--muted); margin: 6px 0 0; }
+.code { display: flex; justify-content: center; gap: 7px; margin: 20px 0 6px; }
+.code span { width: 46px; height: 60px; border-radius: 12px; display: grid; place-items: center; background: var(--card2); border: 1px solid var(--line2); font: 700 32px "Segoe UI Variable Display", "Segoe UI"; font-variant-numeric: tabular-nums; }
+.code span.gap { width: 10px; border: 0; background: none; }
+.timer { height: 4px; border-radius: 4px; background: var(--line); margin: 16px 0 18px; overflow: hidden; }
+.timer i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+.dialog .actions { justify-content: center; }
+.dialog .warn-line { color: var(--warn); font-size: 12.5px; margin-top: 10px; }
+
+.toast { position: fixed; right: 22px; bottom: 22px; padding: 11px 16px; border-radius: 11px; background: var(--text); color: var(--bg); font-weight: 600; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.25); transform: translateY(20px); opacity: 0; visibility: hidden; transition: all .25s; pointer-events: none; z-index: 20; }
+.toast.on { transform: none; opacity: 1; visibility: visible; }
+.demo { position: fixed; left: 250px; bottom: 10px; display: none; gap: 6px; z-index: 30; }
+.demo.on { display: flex; }
+.demo button { font-size: 11px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line2); background: var(--card); cursor: pointer; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#0891b2"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#22d3ee" stop-opacity=".35"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+    <symbol id="logo" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="14.4" fill="url(#lg)"/>
+      <rect x="10.2" y="16.6" width="43.5" height="34.6" rx="3.8" fill="#111827" fill-opacity=".88" stroke="#fff" stroke-opacity=".9" stroke-width="1.1"/>
+      <path d="M15.4 39.4C18.2 36.4 20.6 34.6 23.6 34.6S29 36.6 32 39.2 34.6 41.7 36.2 41.9" fill="none" stroke="#7dd3fc" stroke-width="1.7" stroke-linecap="round"/>
+      <path d="M38.4 38.4 55 12.8" stroke="#fff" stroke-width="5.8" stroke-linecap="round"/>
+      <path d="M36.3 41.8 38.4 38.4" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="9" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="5" rx="1.6"/><rect x="13.5" y="11" width="7.5" height="10" rx="1.6"/><rect x="3" y="15" width="7.5" height="6" rx="1.6"/></g></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></g></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></g></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></g></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></g></symbol>
+    <symbol id="i-cable" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v4M15 2v4"/><path d="M7 6h10v4a5 5 0 0 1-10 0Z"/><path d="M12 15v3a3 3 0 0 0 3 3h2"/></g></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.6a10.5 10.5 0 0 1 14 0"/><path d="M8.5 16.4a5.5 5.5 0 0 1 7 0"/><path d="M12 20h.01"/></g></symbol>
+    <symbol id="i-tablet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M11 16.5h2"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></g></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 16v-4.5M12 8h.01"/></g></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></g></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8Z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h5"/></g></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></g></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 0 1-15.3 5.1M3.5 12A8.5 8.5 0 0 1 18.8 6.9"/><path d="M19 2.5v4.6h-4.6M5 21.5v-4.6h4.6"/></g></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v12M7 11l5 5 5-5M4 20.5h16"/></g></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.5 21.5 7v10l-6-3.5Z"/></g></symbol>
+    <symbol id="i-app" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18"/></g></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand"><svg><use href="#logo"/></svg><div><b>ComboPad</b><span>iPad + Pencil для Windows</span></div></div>
+    <nav id="nav">
+      <button data-page="home" class="on"><svg><use href="#i-home"/></svg>Обзор</button>
+      <button data-page="pen"><svg><use href="#i-pen"/></svg>Перо и экран</button>
+      <button data-page="link"><svg><use href="#i-link"/></svg>Подключение</button>
+      <button data-page="display"><svg><use href="#i-monitor"/></svg>Второй монитор<i class="dot hidden" id="navDisplayDot"></i></button>
+      <button data-page="app"><svg><use href="#i-gear"/></svg>Программа<i class="dot hidden" id="navAppDot"></i></button>
+    </nav>
+    <div class="side-foot">
+      <div class="pill"><i class="led" id="sideLed"></i><div><b id="sideTitle">Запуск…</b><small id="sideSub">ComboPad</small></div></div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <!-- ======================= Обзор ======================= -->
+    <section class="page on" id="page-home">
+      <div class="update" id="updateBar"><svg width="22" height="22"><use href="#i-down"/></svg><div><b id="updateTitle"></b><span id="updateSub"></span></div><button class="btn" id="updateBtn">Обновить</button></div>
+      <div class="card hero">
+        <svg class="art" id="art" viewBox="0 0 300 170">
+          <ellipse class="glow" cx="88" cy="88" rx="96" ry="78"/>
+          <!-- iPad -->
+          <rect class="ipad-frame" x="8" y="26" width="160" height="118" rx="13"/>
+          <rect class="ipad-screen" x="14" y="32" width="148" height="106" rx="8"/>
+          <path class="stroke" pathLength="100" d="M30 108c14-24 28-30 40-18s24 18 40-6 26-20 30-14"/>
+          <!-- Pencil -->
+          <g transform="rotate(-50 138 86)"><rect x="96" y="80" width="84" height="10" rx="5" fill="#f8fafc"/><rect x="170" y="80" width="10" height="10" rx="3" fill="#e2e8f0"/><path d="M96 80 84 85 96 90Z" fill="#e2e8f0"/><path d="M87.5 83.6 84 85 87.5 86.4Z" fill="#334155"/></g>
+          <!-- линия связи -->
+          <path class="wire" d="M170 85H226"/>
+          <circle class="badge-bg" cx="198" cy="85" r="15"/>
+          <g id="artBadge" transform="translate(189 76) scale(.75)"></g>
+          <!-- ПК -->
+          <rect class="pc-frame" x="226" y="54" width="70" height="50" rx="6"/>
+          <rect class="pc-screen" x="230" y="58" width="62" height="42" rx="3"/>
+          <rect class="pc-frame" x="255" y="104" width="12" height="12"/>
+          <rect class="pc-frame" x="244" y="114" width="34" height="5" rx="2.5"/>
+          <path d="M240 86l8-10 7 7 9-12 14 15" fill="none" stroke="#38bdf8" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <h1 id="heroTitle">Запуск…</h1>
+          <div class="status-line" id="heroLine"></div>
+          <div id="heroBody"></div>
+        </div>
+      </div>
+
+      <div class="grid g4" id="tiles"></div>
+
+      <div class="card">
+        <h2>Готовность</h2>
+        <div class="sub">Что нужно на этом компьютере для каждого способа работы</div>
+        <div class="checks" id="checks"></div>
+      </div>
+    </section>
+
+    <!-- ======================= Перо ======================= -->
+    <section class="page" id="page-pen">
+      <h1>Перо и экран</h1>
+      <div class="lead">На каком мониторе работает Apple Pencil. Нажмите на монитор, чтобы выбрать его.</div>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px"><h2>Монитор для пера</h2><div class="sub" id="penTargetText"></div></div>
+          <div class="seg" id="penScope"><button data-v="one">Один монитор</button><button data-v="all">Все мониторы</button></div>
+        </div>
+        <div class="map" id="map"></div>
+        <div id="penNote"></div>
+      </div>
+      <div class="card">
+        <h2>Настройки программ для рисования</h2>
+        <div class="sub">Перо ComboPad работает как настоящее перо Windows (Windows Ink): нажим, наклон и вращение.</div>
+        <div class="apps">
+          <div class="app-tip"><b>Krita</b><span>Настройки → Настроить Krita → Параметры планшета → <code>Windows 8+ Pointer Input</code></span></div>
+          <div class="app-tip"><b>Clip Studio Paint</b><span>Файл → Настройки → Планшет → <code>TabletPC</code></span></div>
+          <div class="app-tip"><b>Photoshop</b><span>Работает сразу. Если нажим не чувствуется — включите <code>Windows Ink</code> в настройках планшета.</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Режимы на iPad</h2>
+        <div class="sub">Режим выбирается на самом iPad — в верхней панели приложения ComboPad.</div>
+        <div class="checks">
+          <div class="check"><div class="ic acc"><svg><use href="#i-pen"/></svg></div><div><b>Планшет</b><span>Экран iPad — графический планшет без картинки. Самая маленькая задержка.</span></div><div></div></div>
+          <div class="check"><div class="ic acc"><svg><use href="#i-video"/></svg></div><div><b>Зеркало</b><span>На iPad видно выбранный монитор ПК, рисуете прямо по картинке.</span></div><div></div></div>
+          <div class="check"><div class="ic acc"><svg><use href="#i-monitor"/></svg></div><div><b>Монитор</b><span>iPad становится вторым монитором Windows, перо работает на нём. Нужен драйвер Parsec VDD.</span></div><div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= Подключение ======================= -->
+    <section class="page" id="page-link">
+      <h1>Подключение</h1>
+      <div class="lead">iPad подключается кабелем или по Wi-Fi. Кабель быстрее и заряжает iPad, Wi-Fi — без проводов.</div>
+      <div class="grid g2">
+        <div class="card">
+          <div class="big-ic"><svg><use href="#i-cable"/></svg></div>
+          <h2>Кабель USB-C</h2>
+          <div class="sub">Задержка меньше всего. Нужна служба Apple Mobile Device — она ставится вместе с iTunes или «Устройствами Apple».</div>
+          <dl class="kv" id="cableKv"></dl>
+          <div class="actions" id="cableActions"></div>
+        </div>
+        <div class="card">
+          <div class="big-ic"><svg><use href="#i-wifi"/></svg></div>
+          <h2>Wi-Fi</h2>
+          <div class="sub">ПК и iPad в одной сети. Всё, что идёт по сети, зашифровано (AES-256-GCM).</div>
+          <dl class="kv" id="wifiKv"></dl>
+          <div class="row" style="padding-top:4px"><div class="t"><b>Подключаться по Wi-Fi</b><span>Когда кабеля нет — искать привязанный iPad в сети</span></div><label class="sw"><input type="checkbox" id="wifiAuto"><i></i></label></div>
+          <div class="actions" id="wifiActions"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Как привязать iPad по Wi-Fi</h2>
+        <div class="sub">Один раз, дальше ПК находит iPad в сети сам.</div>
+        <ol class="steps" style="margin-top:12px">
+          <li><span>Откройте ComboPad на iPad и нажмите <b>«Подключить ПК по Wi-Fi»</b> (или в настройках iPad).</span></li>
+          <li><span>На iPad и здесь, на ПК, появится одинаковый 6-значный код:</span></li>
+        </ol>
+        <div class="code-demo" style="margin-left:33px"><span>4</span><span>8</span><span>2</span><span class="gap"></span><span>9</span><span>1</span><span>7</span></div>
+        <ol class="steps" style="margin-top:10px" start="3">
+          <li style="counter-set: s 2"><span>Если коды совпадают — подтвердите на обоих устройствах. Чужое устройство подключиться не сможет.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ======================= Второй монитор ======================= -->
+    <section class="page" id="page-display">
+      <h1>Второй монитор</h1>
+      <div class="lead">В режиме «Монитор» Windows видит iPad как настоящий второй экран: на него можно перетащить окно.</div>
+      <div class="card" id="vddCard"></div>
+      <div class="card">
+        <h2>Проверка видео</h2>
+        <div class="sub">Захват экрана и сжатие H.264 на этом ПК — то, что нужно для режимов «Зеркало» и «Монитор». Проверка занимает несколько секунд.</div>
+        <div class="actions"><button class="btn primary" id="videoTestBtn"><svg><use href="#i-play"/></svg>Проверить видео</button></div>
+        <pre class="report hidden" id="videoReport"></pre>
+      </div>
+    </section>
+
+    <!-- ======================= Программа ======================= -->
+    <section class="page" id="page-app">
+      <h1>Программа</h1>
+      <div class="lead">ComboPad работает в фоне: закрытое окно не выключает программу, её значок остаётся у часов.</div>
+      <div class="card">
+        <div class="row"><div class="t"><b>Запускать вместе с Windows</b><span>ComboPad стартует свёрнутым и ждёт iPad</span></div><label class="sw"><input type="checkbox" id="autostart"><i></i></label></div>
+        <div class="row"><div class="t"><b>Проверять обновления</b><span>При запуске и раз в 6 часов — на странице выпусков ComboPad на GitHub</span></div><label class="sw"><input type="checkbox" id="autoUpdate"><i></i></label></div>
+        <div class="row"><div class="t"><b>Оформление</b><span>Светлое, тёмное или как в Windows</span></div><div class="seg" id="theme"><button data-v="system">Как в Windows</button><button data-v="light">Светлое</button><button data-v="dark">Тёмное</button></div></div>
+      </div>
+      <div class="card">
+        <div class="about">
+          <svg><use href="#logo"/></svg>
+          <div style="flex:1;min-width:0"><h2 style="font-size:17px">ComboPad <span class="ver" id="ver"></span></h2><div class="sub" id="updState">iPad Pro и Apple Pencil Pro как графический планшет и второй монитор</div></div>
+          <button class="btn" id="checkUpd"><svg><use href="#i-refresh"/></svg>Проверить обновления</button>
+        </div>
+        <div class="actions" style="margin-top:16px">
+          <button class="btn" data-open="https://github.com/HellCaTkissU/ComboPad#readme"><svg><use href="#i-file"/></svg>Инструкция</button>
+          <button class="btn" data-open="https://github.com/HellCaTkissU/ComboPad/releases"><svg><use href="#i-ext"/></svg>Все версии</button>
+          <button class="btn" id="openLog"><svg><use href="#i-file"/></svg>Открыть журнал</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row"><div class="t"><b>Выйти из ComboPad</b><span>Перо и второй монитор перестанут работать до следующего запуска</span></div><button class="btn danger" id="quit"><svg><use href="#i-power"/></svg>Выйти</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="pairModal">
+  <div class="dialog">
+    <div class="big-ic"><svg><use href="#i-wifi"/></svg></div>
+    <h2>Новый iPad хочет подключиться</h2>
+    <p id="pairWho"></p>
+    <div class="code" id="pairCode"></div>
+    <p>На экране iPad такой же код? Подтвердите, только если коды совпадают.</p>
+    <div class="warn-line hidden" id="pairWarn">Ранее привязанный iPad будет забыт (по кабелю он продолжит работать).</div>
+    <div class="timer"><i id="pairTimer"></i></div>
+    <div class="actions"><button class="btn" id="pairNo">Нет, не совпадает</button><button class="btn primary" id="pairYes"><svg><use href="#i-check"/></svg>Код совпадает</button></div>
+  </div>
+</div>
+
+<div class="modal" id="confirmModal">
+  <div class="dialog">
+    <div class="big-ic" id="confirmIc"><svg><use href="#i-alert"/></svg></div>
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmText"></p>
+    <div class="actions" style="margin-top:20px"><button class="btn" id="confirmNo">Отмена</button><button class="btn primary" id="confirmYes"></button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="demo" id="demo"></div>
+
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const icon = (id) => '<svg><use href="#' + id + '"/></svg>';
+const host = window.chrome && window.chrome.webview;
+const send = (cmd, args) => { const m = Object.assign({ cmd }, args || {}); if (host) host.postMessage(JSON.stringify(m)); else demoCommand(m); };
+
+let S = null;           // последнее состояние от ComboPad
+const cache = {};       // последний HTML блоков — чтобы не перерисовывать без изменений
+function put(id, html) { if (cache[id] === html) return; cache[id] = html; const el = document.getElementById(id); if (el) el.innerHTML = html; }
+
+// ---------- навигация ----------
+function go(page) {
+  $$('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.page === page));
+  $$('.page').forEach((p) => p.classList.toggle('on', p.id === 'page-' + page));
+  $('#main').scrollTop = 0;
+  try { sessionStorage.setItem('page', page); } catch (e) {}
+}
+$$('#nav button').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-open]'); if (a) { e.preventDefault(); send('open', { url: a.dataset.open }); }
+  const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(g.dataset.go); }
+});
+
+// ---------- оформление ----------
+function applyTheme(t) {
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  $$('#theme button').forEach((b) => b.classList.toggle('on', b.dataset.v === (t || 'system')));
+}
+$$('#theme button').forEach((b) => b.addEventListener('click', () => { applyTheme(b.dataset.v); send('theme', { value: b.dataset.v }); }));
+
+// ---------- тексты ----------
+const MODE = { tablet: 'Планшет', mirror: 'Зеркало', monitor: 'Монитор' };
+function dur(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+  return h ? h + ' ч ' + m + ' мин' : m ? m + ' мин ' + s + ' с' : s + ' с';
+}
+function num(n) { return Number(n || 0).toLocaleString('ru-RU'); }
+function linkKind(s) {
+  if (s.link === 'connected') return 'ok';
+  if (s.link === 'noService') return 'bad';
+  return 'wait';
+}
+
+// ---------- отрисовка ----------
+function render() {
+  if (!S) return;
+  const s = S;
+  const connected = s.link === 'connected';
+
+  // боковая панель
+  const led = $('#sideLed'); led.className = 'led ' + linkKind(s);
+  $('#sideTitle').textContent = connected ? 'Подключено' : s.link === 'pairing' ? 'Привязка iPad' : s.link === 'connecting' ? 'Подключение…' : 'Ждём iPad';
+  $('#sideSub').textContent = connected ? (s.via === 'wifi' ? 'Wi-Fi · ' : 'Кабель · ') + (s.peer || 'iPad') : s.link === 'noService' ? 'Кабель: нет службы Apple' : 'ComboPad ' + s.version;
+  $('#navDisplayDot').classList.toggle('hidden', s.vdd.code === 'ok');
+  $('#navAppDot').classList.toggle('hidden', !(s.update && s.update.available));
+  $('#ver').textContent = s.version;
+
+  // герой
+  const art = $('#art');
+  art.classList.toggle('connected', connected);
+  art.classList.toggle('connecting', s.link === 'connecting' || s.link === 'pairing');
+  put('artBadge', '<svg width="24" height="24" viewBox="0 0 24 24" class="badge-ic"><use href="#' + (s.via === 'wifi' || (!connected && s.wifi.paired && s.wifi.auto) ? 'i-wifi' : 'i-cable') + '"/></svg>');
+
+  let title, line = '', body = '';
+  if (connected) {
+    title = (s.peer || 'iPad') + ' подключён';
+    line = '<span class="chip ok">' + icon(s.via === 'wifi' ? 'i-wifi' : 'i-cable') + (s.via === 'wifi' ? 'по Wi-Fi, зашифровано' : 'по кабелю') + '</span>' +
+           '<span class="chip">' + 'на связи ' + dur(s.since) + '</span>';
+    body = '<div class="chips">' +
+      (s.mode ? '<span class="chip acc">' + icon(s.mode === 'monitor' ? 'i-monitor' : s.mode === 'mirror' ? 'i-video' : 'i-pen') + 'Режим «' + MODE[s.mode] + '»</span>' : '') +
+      '<span class="chip">' + icon('i-pen') + 'Перо → ' + esc(targetShort(s)) + '</span>' +
+      (s.app ? '<span class="chip">' + icon('i-app') + 'Активная программа: ' + esc(s.app) + '</span>' : '') +
+      '</div>';
+  } else if (s.link === 'pairing') {
+    title = 'Привязка iPad по Wi-Fi';
+    line = '<span>Сравните код на ПК и на iPad</span>';
+    body = pair ? '<div class="actions" style="margin-top:0"><button class="btn primary" id="showPair">Показать код</button></div>' : '';
+  } else if (s.link === 'connecting' || s.link === 'starting') {
+    title = 'Подключение…';
+    line = '<span>' + esc(s.statusText) + '</span>';
+  } else {
+    title = 'Ждём iPad';
+    line = '<span>' + esc(s.statusText) + '</span>';
+    body = '<ol class="steps">' +
+      '<li><span>Откройте приложение <b>ComboPad на iPad</b>.</span></li>' +
+      '<li><span>Подключите iPad <b>кабелем</b>' + (s.apple === 'missing' ? ' (сначала установите iTunes — см. «Подключение»)' : '') + ' — или нажмите на iPad <b>«Подключить ПК по Wi-Fi»</b>.</span></li>' +
+      '<li><span>Выберите режим на iPad: «Планшет», «Зеркало» или «Монитор».</span></li></ol>';
+  }
+  $('#heroTitle').textContent = title;
+  put('heroLine', line);
+  put('heroBody', body);
+  const sp = $('#showPair'); if (sp) sp.onclick = () => { if (pair) $('#pairModal').classList.add('on'); };
+
+  // плитки
+  const v = s.video || {};
+  const tile = (ic, k, val, sub, off) => '<div class="card tile"><div class="k">' + icon(ic) + k + '</div><div class="v' + (off ? ' off' : '') + '">' + val + '</div><div class="s">' + sub + '</div></div>';
+  put('tiles',
+    tile('i-tablet', 'Режим на iPad', connected && s.mode ? MODE[s.mode] : '—', connected ? (s.mode === 'monitor' ? vdispShort(s) : s.mode === 'mirror' ? 'картинка ПК на iPad' : 'перо без картинки') : 'iPad не подключён', !connected) +
+    tile(s.via === 'wifi' ? 'i-wifi' : 'i-cable', 'Связь', connected ? (s.via === 'wifi' ? 'Wi-Fi' : 'Кабель') : '—', connected ? 'на связи ' + dur(s.since) : esc(shortState(s)), !connected) +
+    tile('i-pen', 'Перо', connected ? num(s.pen.perSec) + ' <small style="font-size:13px;color:var(--faint)">соб./с</small>' : '—', connected ? 'всего за сеанс: ' + num(s.pen.events) : 'Apple Pencil Pro', !connected) +
+    tile('i-video', 'Видео', connected && v.on ? (v.outFps || 0) + ' <small style="font-size:13px;color:var(--faint)">к/с</small>' : 'выкл.', connected && v.on ? (v.w && v.h ? v.w + '×' + v.h + ', ' : '') + (v.outKbps ? (v.outKbps / 1000).toFixed(1) + ' Мбит/с' : 'запуск…') : 'нужно для «Зеркала» и «Монитора»', !(connected && v.on)));
+
+  // готовность
+  const check = (cls, ic, title, sub, action) => '<div class="check"><div class="ic ' + cls + '">' + icon(ic) + '</div><div><b>' + title + '</b><span>' + sub + '</span></div><div>' + (action || '') + '</div></div>';
+  const appleOk = s.apple === 'running';
+  put('checks',
+    check(appleOk ? 'ok' : 'warn', appleOk ? 'i-check' : 'i-cable', 'Кабель: служба Apple Mobile Device',
+      appleOk ? 'Работает — iPad можно подключать кабелем' : s.apple === 'stopped' ? 'Установлена, но остановлена — перезагрузите ПК' : 'Не установлена — без неё кабель не работает (Wi-Fi работает)',
+      appleOk ? '' : '<button class="btn" data-go="link">Как установить</button>') +
+    check(s.wifi.paired ? 'ok' : '', s.wifi.paired ? 'i-check' : 'i-wifi', 'Wi-Fi: привязка iPad',
+      s.wifi.paired ? 'iPad привязан' + (s.wifi.auto ? '' : ', но Wi-Fi выключен в настройках') : 'Не привязан — на iPad нажмите «Подключить ПК по Wi-Fi»',
+      s.wifi.paired ? '' : '<button class="btn" data-go="link">Как привязать</button>') +
+    check(s.vdd.code === 'ok' ? 'ok' : 'warn', s.vdd.code === 'ok' ? 'i-check' : 'i-monitor', 'Режим «Монитор»: драйвер Parsec VDD',
+      'Драйвер ' + esc(s.vdd.text), s.vdd.code === 'ok' ? '' : '<button class="btn" data-go="display">Подробнее</button>') +
+    check(s.autostart ? 'ok' : '', s.autostart ? 'i-check' : 'i-power', 'Запуск вместе с Windows',
+      s.autostart ? 'Включён — ComboPad будет ждать iPad сразу после входа' : 'Выключен', '<label class="sw"><input type="checkbox" data-autostart ' + (s.autostart ? 'checked' : '') + '><i></i></label>'));
+
+  // перо: карта мониторов
+  renderMap(s);
+
+  // подключение
+  put('cableKv', '<dt>Служба Apple</dt><dd>' + (appleOk ? '<span style="color:var(--ok)">работает</span>' : s.apple === 'stopped' ? '<span style="color:var(--warn)">остановлена</span>' : '<span style="color:var(--warn)">не установлена</span>') + '</dd>' +
+    '<dt>Сейчас</dt><dd>' + (connected && s.via !== 'wifi' ? 'подключён ' + esc(s.peer) : 'iPad не подключён кабелем') + '</dd>');
+  put('cableActions', appleOk ? '' : '<button class="btn primary" data-open="https://www.apple.com/itunes/download/win64">' + icon('i-down') + 'Скачать iTunes</button><button class="btn" data-open="https://apps.microsoft.com/detail/9np83lwlpz9k">' + icon('i-ext') + 'Устройства Apple</button>');
+  put('wifiKv', '<dt>Привязка</dt><dd>' + (s.wifi.paired ? '<span style="color:var(--ok)">iPad привязан</span>' : 'нет') + '</dd>' +
+    (s.wifi.paired && s.wifi.ip ? '<dt>Адрес iPad</dt><dd>' + esc(s.wifi.ip) + '</dd>' : '') +
+    '<dt>Сейчас</dt><dd>' + (connected && s.via === 'wifi' ? 'подключён по Wi-Fi' : 'не по Wi-Fi') + '</dd>');
+  $('#wifiAuto').checked = !!s.wifi.auto;
+  put('wifiActions', s.wifi.paired ? '<button class="btn danger" id="forget">' + icon('i-x') + 'Забыть iPad</button>' : '');
+  const f = $('#forget'); if (f) f.onclick = () => ask('Забыть iPad для Wi-Fi?', 'По кабелю всё продолжит работать. Для Wi-Fi iPad нужно будет привязать заново кодом.', 'Забыть', () => send('forgetPairing'));
+
+  // второй монитор
+  const vddOk = s.vdd.code === 'ok';
+  put('vddCard', '<div style="display:flex;gap:16px;align-items:flex-start"><div class="big-ic" style="margin:0;' + (vddOk ? 'background:var(--ok-soft);color:var(--ok)' : 'background:var(--warn-soft);color:var(--warn)') + '">' + icon(vddOk ? 'i-check' : 'i-monitor') + '</div><div style="flex:1">' +
+    '<h2>Драйвер Parsec VDD: ' + esc(s.vdd.text) + '</h2>' +
+    (vddOk ? '<div class="sub">Всё готово. На iPad выберите режим «Монитор» — Windows добавит экран с разрешением iPad.</div>' +
+      (s.vdisp.state !== 'off' ? '<div class="note">' + icon('i-info') + '<span>' + esc(s.vdisp.text) + '</span></div>' : '')
+    : '<div class="sub">Бесплатный подписанный драйвер виртуального монитора. Нужен только для режима «Монитор» — «Планшет» и «Зеркало» работают без него.</div>' +
+      '<ol class="steps" style="margin-top:12px"><li><span>Скачайте <b>parsec-vdd-0.41.0.0.exe</b> со страницы проекта (раздел Releases).</span></li><li><span>Запустите и разрешите установку (нужны права администратора).</span></li><li><span>Перезапустите ComboPad — строка вверху станет зелёной.</span></li></ol>' +
+      '<div class="actions"><button class="btn primary" data-open="https://github.com/nomi-san/parsec-vdd/releases/tag/v0.41">' + icon('i-ext') + 'Открыть страницу драйвера</button></div>') +
+    '</div></div>');
+
+  // программа
+  $('#autostart').checked = !!s.autostart;
+  $('#autoUpdate').checked = s.autoUpdate !== false;
+  applyTheme(s.theme);
+  const u = s.update || {};
+  $('#updateBar').classList.toggle('on', !!u.available);
+  if (u.available) {
+    $('#updateTitle').textContent = 'Доступна ComboPad ' + u.version;
+    $('#updateSub').textContent = u.busy ? u.busy : 'Обновление скачается и установится само, настройки сохранятся';
+    $('#updateBtn').disabled = !!u.busy;
+  }
+  $('#updState').textContent = u.checking ? 'Проверяю обновления…' : u.available ? 'Доступна версия ' + u.version : u.error ? 'Не удалось проверить обновления: ' + u.error : u.checked ? 'Установлена последняя версия' : 'iPad Pro и Apple Pencil Pro как графический планшет и второй монитор';
+  $('#checkUpd').disabled = !!u.checking || !!u.busy;
+  $('#checkUpd').classList.toggle('primary', !!u.available);
+  $('#checkUpd').innerHTML = u.available ? icon('i-down') + (u.busy ? esc(u.busy) : 'Обновить до ' + esc(u.version)) : icon('i-refresh') + 'Проверить обновления';
+}
+
+function shortState(s) {
+  return { noService: 'нет службы Apple', pairing: 'привязка по коду', connecting: 'подключение…', starting: 'запуск…' }[s.link] || 'iPad не найден';
+}
+function vdispShort(s) { return s.vdisp.state === 'ready' && s.vdisp.w ? 'второй экран ' + s.vdisp.w + '×' + s.vdisp.h : s.vdisp.state === 'error' ? 'ошибка монитора' : 'монитор подключается…'; }
+function monName(m, i) { return m.ipad ? 'iPad (второй монитор)' : (m.name || 'Монитор ' + (i + 1)); }
+function targetShort(s) {
+  if (s.vdisp && s.vdisp.state === 'ready' && s.mode === 'monitor') return 'монитор iPad';
+  if (s.target === '*') return 'все мониторы';
+  const i = s.monitors.findIndex((m) => m.device === s.effective);
+  return i >= 0 ? 'монитор ' + (i + 1) : 'основной монитор';
+}
+
+function renderMap(s) {
+  const all = s.target === '*';
+  $$('#penScope button').forEach((b) => b.classList.toggle('on', b.dataset.v === (all ? 'all' : 'one')));
+  const i = s.monitors.findIndex((m) => m.device === s.effective);
+  $('#penTargetText').textContent = all ? 'Перо работает на всех мониторах сразу (область растянута)' :
+    i >= 0 ? 'Сейчас: ' + monName(s.monitors[i], i) + ', ' + s.monitors[i].w + '×' + s.monitors[i].h : 'Основной монитор';
+  const ms = s.monitors;
+  const key = JSON.stringify([ms, s.effective, all]);
+  if (cache.map !== key) {
+    cache.map = key;
+    const box = $('#map'); box.classList.toggle('all', all);
+    if (!ms.length) { box.innerHTML = ''; } else {
+      const x0 = Math.min(...ms.map((m) => m.x)), y0 = Math.min(...ms.map((m) => m.y));
+      const x1 = Math.max(...ms.map((m) => m.x + m.w)), y1 = Math.max(...ms.map((m) => m.y + m.h));
+      const W = box.clientWidth - 40, H = box.clientHeight - 40;
+      const k = Math.min(W / (x1 - x0), H / (y1 - y0));
+      const ox = (box.clientWidth - (x1 - x0) * k) / 2, oy = (box.clientHeight - (y1 - y0) * k) / 2;
+      box.innerHTML = ms.map((m, n) => {
+        const w = m.w * k, h = m.h * k;
+        return '<div class="mon' + (m.device === s.effective && !all ? ' sel' : '') + (m.ipad ? ' ipad' : '') + '" data-dev="' + esc(m.device) + '" style="left:' + (ox + (m.x - x0) * k + 3) + 'px;top:' + (oy + (m.y - y0) * k + 3) + 'px;width:' + (w - 6) + 'px;height:' + (h - 6) + 'px" title="' + esc(monName(m, n)) + '">' +
+          '<svg class="pen"><use href="#i-pen"/></svg><div class="n">' + (n + 1) + '</div>' +
+          (h > 60 ? '<div class="nm">' + esc(monName(m, n)) + '</div>' : '') +
+          (h > 80 ? '<div class="r">' + m.w + '×' + m.h + (m.primary ? ' · основной' : '') + '</div>' : '') + '</div>';
+      }).join('');
+      box.querySelectorAll('.mon').forEach((el) => el.addEventListener('click', () => send('setTarget', { value: el.dataset.dev })));
+    }
+  }
+  let note = '';
+  if (s.vdisp && s.vdisp.state === 'ready' && s.mode === 'monitor') note = '<div class="note">' + icon('i-info') + '<span>Сейчас iPad работает вторым монитором — перо рисует на нём, выбор здесь вернётся после выхода из режима «Монитор».</span></div>';
+  else if (all) note = '<div class="note warn">' + icon('i-alert') + '<span>На всех мониторах пропорции картинки не совпадают с iPad — удобнее выбрать один монитор.</span></div>';
+  put('penNote', note);
+}
+$$('#penScope button').forEach((b) => b.addEventListener('click', () => {
+  if (!S) return;
+  if (b.dataset.v === 'all') send('setTarget', { value: '*' });
+  else send('setTarget', { value: S.effective || (S.monitors.find((m) => m.primary) || S.monitors[0] || {}).device || '' });
+}));
+window.addEventListener('resize', () => { cache.map = null; if (S) renderMap(S); });
+
+// ---------- элементы управления ----------
+$('#wifiAuto').addEventListener('change', (e) => send('setWifiAuto', { on: e.target.checked }));
+$('#autostart').addEventListener('change', (e) => send('setAutostart', { on: e.target.checked }));
+$('#autoUpdate').addEventListener('change', (e) => send('setAutoUpdate', { on: e.target.checked }));
+document.addEventListener('change', (e) => { if (e.target.matches('[data-autostart]')) send('setAutostart', { on: e.target.checked }); });
+$('#openLog').onclick = () => send('openLog');
+$('#quit').onclick = () => ask('Выйти из ComboPad?', 'Перо и второй монитор перестанут работать, пока вы снова не запустите ComboPad.', 'Выйти', () => send('quit'));
+$('#checkUpd').onclick = () => send(S && S.update && S.update.available ? 'installUpdate' : 'checkUpdate');
+$('#updateBtn').onclick = () => send('installUpdate');
+$('#videoTestBtn').onclick = () => {
+  const b = $('#videoTestBtn'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Проверяю…';
+  $('#videoReport').classList.add('hidden'); send('videoTest');
+};
+
+let toastTimer = 0;
+function toast(text) { const t = $('#toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600); }
+
+let confirmFn = null;
+function ask(title, text, yes, fn) {
+  $('#confirmTitle').textContent = title; $('#confirmText').textContent = text; $('#confirmYes').textContent = yes;
+  confirmFn = fn; $('#confirmModal').classList.add('on'); $('#confirmYes').focus();
+}
+$('#confirmNo').onclick = () => { $('#confirmModal').classList.remove('on'); confirmFn = null; };
+$('#confirmYes').onclick = () => { $('#confirmModal').classList.remove('on'); const f = confirmFn; confirmFn = null; if (f) f(); };
+
+// ---------- привязка по коду ----------
+let pair = null, pairTick = 0;
+function showPair(p) {
+  pair = p;
+  const digits = String(p.code).replace(/\D/g, '');
+  $('#pairCode').innerHTML = digits.split('').map((d, i) => (i === 3 ? '<span class="gap"></span>' : '') + '<span>' + d + '</span>').join('');
+  $('#pairWho').textContent = '«' + (p.name || 'iPad') + '» просит доступ к этому компьютеру по Wi-Fi';
+  $('#pairWarn').classList.toggle('hidden', !p.replaces);
+  $('#pairYes').disabled = false; $('#pairNo').disabled = false;
+  $('#pairYes').innerHTML = icon('i-check') + 'Код совпадает';
+  $('#pairModal').classList.add('on');
+  const t0 = Date.now(), total = (p.seconds || 120) * 1000;
+  clearInterval(pairTick);
+  pairTick = setInterval(() => { const left = Math.max(0, 1 - (Date.now() - t0) / total); $('#pairTimer').style.transform = 'scaleX(' + left + ')'; }, 200);
+}
+function hidePair() { pair = null; clearInterval(pairTick); $('#pairModal').classList.remove('on'); }
+$('#pairYes').onclick = () => {
+  send('pairAnswer', { yes: true });
+  $('#pairYes').disabled = true; $('#pairNo').disabled = true; $('#pairYes').innerHTML = '<span class="spin"></span>Ждём подтверждения на iPad';
+};
+$('#pairNo').onclick = () => { send('pairAnswer', { yes: false }); hidePair(); };
+
+// ---------- сообщения от ComboPad ----------
+function onMessage(m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.type === 'state') { S = m; render(); }
+  else if (m.type === 'pair') showPair(m);
+  else if (m.type === 'pairClose') hidePair();
+  else if (m.type === 'toast') toast(m.text);
+  else if (m.type === 'go') go(m.page);
+  else if (m.type === 'videoTest') {
+    const b = $('#videoTestBtn'); b.disabled = false; b.innerHTML = icon('i-play') + 'Проверить видео';
+    const r = $('#videoReport'); r.textContent = m.report; r.classList.remove('hidden');
+  }
+}
+if (host) host.addEventListener('message', (e) => onMessage(e.data));
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if ($('#confirmModal').classList.contains('on')) $('#confirmNo').click(); else if (!pair) send('hide'); }
+  if (e.key === 'F5' || (e.ctrlKey && (e.key === 'r' || e.key === 'R' || e.key === 'p' || e.key === 'P' || e.key === 'f' || e.key === 'F' || e.key === '+' || e.key === '-' || e.key === '='))) e.preventDefault();
+});
+document.addEventListener('contextmenu', (e) => { if (!e.target.closest('pre')) e.preventDefault(); });
+document.addEventListener('dragover', (e) => e.preventDefault());
+document.addEventListener('drop', (e) => e.preventDefault());
+
+try { const p = sessionStorage.getItem('page'); if (p && document.getElementById('page-' + p)) go(p); } catch (e) {}
+if (host) send('ready');
+
+// ---------- просмотр без ComboPad (открыть файл в браузере) ----------
+function demoCommand(m) {
+  if (m.cmd === 'setTarget') { S.target = m.value; if (m.value !== '*') S.effective = m.value; render(); }
+  else if (m.cmd === 'setWifiAuto') { S.wifi.auto = m.on; render(); }
+  else if (m.cmd === 'setAutostart') { S.autostart = m.on; render(); toast(m.on ? 'ComboPad будет запускаться вместе с Windows' : 'Автозапуск выключен'); }
+  else if (m.cmd === 'forgetPairing') { S.wifi.paired = false; render(); toast('Привязка iPad удалена'); }
+  else if (m.cmd === 'videoTest') setTimeout(() => onMessage({ type: 'videoTest', report: 'Монитор: \\\\.\\DISPLAY1, 2560×1440\nЗахват: DXGI Desktop Duplication, 1,9 мс/кадр\nСжатие: аппаратное H.264 (NVIDIA), 3,1 мс/кадр\nИтог: 120 кадров за 2,0 с — видео будет работать плавно' }), 1500);
+  else if (m.cmd === 'pairAnswer') { setTimeout(() => { hidePair(); S.wifi.paired = true; S.link = 'connected'; S.via = 'wifi'; render(); toast('iPad привязан по Wi-Fi'); }, 1200); }
+  else if (m.cmd === 'checkUpdate') { S.update = { checking: true }; render(); setTimeout(() => { S.update = { checked: true, available: true, version: '1.3.0' }; render(); }, 900); }
+  else if (m.cmd === 'theme') S.theme = m.value;
+}
+if (!host) {
+  const base = () => ({
+    type: 'state', version: '1.2.0', link: 'connected', statusText: 'подключено: iPad Pro', peer: 'iPad Pro', via: 'cable', since: 754, mode: 'mirror',
+    video: { on: true, w: 2752, h: 2064, outFps: 60, outKbps: 24800 }, vdisp: { state: 'off', text: '' }, pen: { events: 182400, perSec: 240 }, app: 'krita.exe',
+    monitors: [{ device: '\\\\.\\DISPLAY1', name: 'DELL U2720Q', w: 3840, h: 2160, x: 0, y: 0, primary: true }, { device: '\\\\.\\DISPLAY2', name: 'LG 24MK600', w: 1920, h: 1080, x: 3840, y: 540, primary: false }],
+    target: '', effective: '\\\\.\\DISPLAY1', wifi: { auto: true, paired: true, ip: '192.168.1.50' }, autostart: true, apple: 'running', vdd: { code: 'ok', text: 'установлен и работает' },
+    theme: 'system', update: {}
+  });
+  const scen = {
+    conn: ['Подключено', () => base()],
+    wait: ['Ждём iPad', () => Object.assign(base(), { link: 'waiting', statusText: 'iPad не найден: подключите кабель или откройте ComboPad на iPad в той же сети Wi-Fi', mode: '', video: {}, apple: 'missing', vdd: { code: 'missing', text: 'не установлен' }, wifi: { auto: true, paired: false }, autostart: false })],
+    mon: ['Монитор', () => Object.assign(base(), { via: 'wifi', mode: 'monitor', vdisp: { state: 'ready', text: 'Второй монитор: iPad, 2752×2064', w: 2752, h: 2064 }, monitors: base().monitors.concat([{ device: '\\\\.\\DISPLAY3', name: 'iPad', w: 2752, h: 2064, x: -2752, y: 0, ipad: true }]), effective: '\\\\.\\DISPLAY3' })],
+    code: ['Код', () => { setTimeout(() => showPair({ code: '482917', name: 'iPad Pro (M5)', replaces: true, seconds: 120 }), 50); return Object.assign(base(), { link: 'pairing', statusText: 'привязка iPad по Wi-Fi: сравните код на ПК и на iPad' }); }],
+    upd: ['Обновление', () => Object.assign(base(), { update: { available: true, version: '1.3.0', checked: true } })],
+  };
+  const d = $('#demo');
+  d.innerHTML = Object.keys(scen).map((k) => '<button data-s="' + k + '">' + scen[k][0] + '</button>').join('') + '<button data-t="1">Тема</button>';
+  d.querySelectorAll('button').forEach((b) => b.onclick = () => {
+    if (b.dataset.t) { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; S.theme = t; applyTheme(t); return; }
+    hidePair(); S = scen[b.dataset.s][1](); for (const k in cache) delete cache[k]; render();
+  });
+  // #s=wait&t=dark&p=pen — для снимков экрана без кнопок
+  const h = new URLSearchParams(location.hash.slice(1));
+  S = (scen[h.get('s')] || scen.conn)[1]();
+  if (h.get('t')) S.theme = h.get('t');
+  if (h.get('p')) go(h.get('p'));
+  if (!h.get('s')) d.classList.add('on');
+  render();
+  setInterval(() => { if (S.link === 'connected') { S.since++; S.pen.events += S.pen.perSec; render(); } }, 1000);
+}
+</script>
+</body>
+</html>

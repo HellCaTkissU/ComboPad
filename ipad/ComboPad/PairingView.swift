@@ -21,23 +21,28 @@ struct PairingView: View {
                 failed(text)
             }
         }
-        .padding(32)
-        .frame(maxWidth: 540)
-        .background(Color(white: 0.1).opacity(0.95), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .frame(maxWidth: 520)
+        .brandCard(padding: 34, radius: 30)
+        .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.opacity(0.35).ignoresSafeArea())
     }
 
     // MARK: - Состояния
 
     private var searching: some View {
         VStack(spacing: 18) {
-            ProgressView()
-                .controlSize(.large)
-                .tint(Color.white)
+            ZStack {
+                BrandIcon(systemName: "wifi", size: 64)
+                ProgressView()
+                    .controlSize(.large)
+                    .tint(Brand.accent)
+                    .offset(x: 46, y: 26)
+            }
             title("Ищу ПК в сети Wi-Fi…")
             VStack(alignment: .leading, spacing: 10) {
-                line("На ПК должен быть запущен ComboPad — значок с пером у часов.")
-                line("ПК и iPad — в одной сети Wi-Fi (ПК может быть подключён и проводом к тому же роутеру).")
+                line("На ПК должен быть запущен ComboPad.")
+                line("ПК и iPad — в одной сети Wi-Fi (ПК может быть подключён к тому же роутеру проводом).")
                 line("Когда ПК найдёт iPad, на обоих экранах появится одинаковый код.")
             }
             if let ip = NetInfo.wifiAddress() {
@@ -45,132 +50,109 @@ struct PairingView: View {
             } else {
                 Text("iPad не подключён к Wi-Fi — включи Wi-Fi в настройках iPad.")
                     .font(.footnote)
-                    .foregroundStyle(Color.orange)
+                    .foregroundStyle(Brand.warn)
                     .multilineTextAlignment(.center)
             }
             Button("Отмена") { link.cancelPairing() }
-                .buttonStyle(.bordered)
-                .tint(Color.white)
+                .buttonStyle(BrandButtonStyle(prominent: false))
         }
     }
 
     private func confirm(code: String, pc: String) -> some View {
         VStack(spacing: 18) {
-            Image(systemName: "desktopcomputer")
-                .font(.system(size: 40, weight: .light))
-                .foregroundStyle(Color.accentColor)
+            BrandIcon(systemName: "desktopcomputer", size: 64)
             title("Подключить «\(pc)»?")
-            codeText(code)
+            CodeDigits(code: code)
+                .padding(.vertical, 4)
             Text("Такой же код должен быть сейчас на экране ПК.\nЕсли коды разные — нажми «Отмена».")
                 .font(.system(size: 16))
-                .foregroundStyle(Color.white.opacity(0.8))
+                .foregroundStyle(Brand.muted)
                 .multilineTextAlignment(.center)
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 Button {
                     link.answerPairingCode(matches: false)
                 } label: {
-                    Text("Отмена")
-                        .frame(minWidth: 120)
-                        .padding(.vertical, 6)
+                    Text("Отмена").frame(minWidth: 110)
                 }
-                .buttonStyle(.bordered)
-                .tint(Color.white)
+                .buttonStyle(BrandButtonStyle(prominent: false))
 
                 Button {
                     link.answerPairingCode(matches: true)
                 } label: {
-                    Text("Код совпадает")
-                        .fontWeight(.semibold)
-                        .frame(minWidth: 160)
-                        .padding(.vertical, 6)
+                    Label("Код совпадает", systemImage: "checkmark").frame(minWidth: 170)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(BrandButtonStyle())
             }
+            .padding(.top, 4)
         }
     }
 
     private func waitingPC(code: String, pc: String) -> some View {
         VStack(spacing: 18) {
-            codeText(code)
-                .opacity(0.6)
+            CodeDigits(code: code, cell: 46)
+                .opacity(0.55)
             ProgressView()
-                .tint(Color.white)
-            title("Теперь нажми «Да» на ПК")
+                .tint(Brand.accent)
+            title("Теперь нажми «Код совпадает» на ПК")
             caption("Окно с этим же кодом открыто на «\(pc)».")
             Button("Отмена") { link.cancelPairing() }
-                .buttonStyle(.bordered)
-                .tint(Color.white)
+                .buttonStyle(BrandButtonStyle(prominent: false))
         }
     }
 
     private func done(pc: String) -> some View {
-        VStack(spacing: 14) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 48))
-                .foregroundStyle(Color.green)
+        VStack(spacing: 16) {
+            BrandIcon(systemName: "checkmark", size: 64, tint: Brand.ok)
             title("«\(pc)» подключён по Wi-Fi")
             caption("В следующий раз ПК найдёт iPad в сети сам — ничего нажимать не нужно.")
             Button("Готово") { link.dismissPairingMessage() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(BrandButtonStyle())
         }
     }
 
     private func failed(_ text: String) -> some View {
-        VStack(spacing: 14) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 40))
-                .foregroundStyle(Color.orange)
+        VStack(spacing: 16) {
+            BrandIcon(systemName: "exclamationmark.triangle.fill", size: 64, tint: Brand.warn)
             title("Не получилось подключить")
             Text(text)
                 .font(.system(size: 16))
-                .foregroundStyle(Color.white.opacity(0.8))
+                .foregroundStyle(Brand.text.opacity(0.85))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 Button("Закрыть") { link.dismissPairingMessage() }
-                    .buttonStyle(.bordered)
-                    .tint(Color.white)
+                    .buttonStyle(BrandButtonStyle(prominent: false))
                 Button("Ещё раз") { link.startPairing() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(BrandButtonStyle())
             }
         }
     }
 
     // MARK: - Детали
 
-    private func codeText(_ code: String) -> some View {
-        Text(code)
-            .font(.system(size: 56, weight: .bold, design: .monospaced))
-            .foregroundStyle(Color.white)
-            .padding(.horizontal, 24)
-            .padding(.vertical, 10)
-            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .accessibilityLabel("Код \(code)")
-    }
-
     private func title(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 22, weight: .semibold))
-            .foregroundStyle(Color.white)
+            .font(.system(size: 23, weight: .semibold))
+            .foregroundStyle(Brand.text)
             .multilineTextAlignment(.center)
     }
 
     private func caption(_ text: String) -> some View {
         Text(text)
             .font(.footnote)
-            .foregroundStyle(Color.white.opacity(0.6))
+            .foregroundStyle(Brand.muted)
             .multilineTextAlignment(.center)
     }
 
     private func line(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Circle()
-                .fill(Color.white.opacity(0.7))
+                .fill(Brand.accent)
                 .frame(width: 6, height: 6)
                 .padding(.top, 8)
             Text(text)
                 .font(.system(size: 16))
-                .foregroundStyle(Color.white.opacity(0.85))
+                .foregroundStyle(Brand.text.opacity(0.88))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

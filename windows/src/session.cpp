@@ -233,6 +233,21 @@ bool Session::sendLocked(SOCKET s, const std::vector<uint8_t>& msg) {
     return net::sendAll(s, hdr, sizeof hdr) && net::sendAll(s, enc.data(), enc.size());
 }
 
+LinkStats Session::stats() const {
+    LinkStats s;
+    s.connected = state_.load() == LinkState::Connected;
+    s.wifi = wifiLink_.load();
+    s.connectedAt = connectedAt_.load();
+    s.penEvents = penEvents_.load();
+    s.videoWanted = videoWanted_.load();
+    s.video = video_.stats();
+    std::lock_guard<std::mutex> lk(mu_);
+    s.peer = peer_;
+    s.displayWanted = displayWanted_;
+    s.app = lastApp_;
+    return s;
+}
+
 std::wstring Session::peerName() const {
     std::lock_guard<std::mutex> lk(mu_);
     return peer_;
@@ -520,12 +535,22 @@ bool Session::pairByCode(SOCKET s, const std::string& id, const std::string& ipa
                         L"Нажмите «Да», только если коды совпадают. Потом подтвердите код и на iPad.";
     if (hadOther) text += L"\n\nРанее привязанный iPad будет забыт (по кабелю он продолжит работать).";
 
+    // Окно с кодом: в окне программы, а если его нет — обычное окно Windows.
     ConfirmDialog dialog;
+    PairPrompt* prompt = nullptr;
     if (opt_.pairTestAnswer) {
         dialog.preset(opt_.pairTestAnswer == 1 ? IDYES : IDNO);
+    } else if (PairPrompt* pp = pairPrompt_.load(); pp && pp->show(logx::fromUtf8(shownName), code, hadOther, 120)) {
+        prompt = pp;
     } else {
         dialog.show(text);
     }
+    struct PromptCloser {
+        PairPrompt* p;
+        ~PromptCloser() {
+            if (p) p->close();
+        }
+    } closer{prompt};
 
     // Ждём оба подтверждения: «Да» на ПК и секрет от iPad (он приходит после «Совпадает» на iPad).
     bool userYes = false;
@@ -533,7 +558,7 @@ bool Session::pairByCode(SOCKET s, const std::string& id, const std::string& ipa
     const ULONGLONG deadline = GetTickCount64() + 120 * 1000;
     while (true) {
         if (!running_) return false;  // окно закроется в деструкторе
-        const int answer = dialog.answer();
+        const int answer = prompt ? prompt->answer() : dialog.answer();
         if (answer == IDNO) {
             sendLocked(s, proto::makePairCancel("отклонено на ПК"));
             return fail("отклонено на ПК", kRefused);
@@ -588,6 +613,8 @@ void Session::runConnection(SOCKET s) {
     net::setNoDelay(s);
     setState(LinkState::Connecting);
     penEvents_ = 0;
+    videoWanted_ = false;
+    connectedAt_ = 0;
     secure_ = false;
     if (wifiLink_ && !handshake(s)) {
         net::closeSocket(s);
@@ -617,7 +644,11 @@ void Session::runConnection(SOCKET s) {
     const char* reason = "приложение закрыто";
     vdispSeen_ = UINT32_MAX;  // сразу сверить состояние виртуального монитора
     vdispStatusSent_.clear();
-    lastApp_.clear();
+    {
+        std::lock_guard<std::mutex> lk(mu_);
+        lastApp_.clear();
+    }
+    std::string sentApp;
     ULONGLONG nextAppCheck = 0;
 
     while (running_) {
@@ -629,8 +660,12 @@ void Session::runConnection(SOCKET s) {
         if (state_ == LinkState::Connected && GetTickCount64() >= nextAppCheck) {
             nextAppCheck = GetTickCount64() + 300;
             const std::string app = foregroundExe();
-            if (!app.empty() && app != lastApp_) {
-                lastApp_ = app;
+            if (!app.empty() && app != sentApp) {
+                sentApp = app;
+                {
+                    std::lock_guard<std::mutex> lk(mu_);
+                    lastApp_ = app;
+                }
                 if (!sendLocked(s, proto::makeAppInfo(app))) {
                     reason = "ошибка отправки";
                     break;
@@ -723,8 +758,10 @@ void Session::runConnection(SOCKET s) {
     }
     syncVirtualDisplay(INVALID_SOCKET);  // перо снова управляет монитором из меню
     lastNote_.clear();
+    videoWanted_ = false;
+    connectedAt_ = 0;
     LOG("Связь: отключено (%s). Событий пера за сеанс: %llu", reason,
-        static_cast<unsigned long long>(penEvents_));
+        static_cast<unsigned long long>(penEvents_.load()));
     if (running_) setState(LinkState::Connecting);
 }
 
@@ -739,6 +776,7 @@ bool Session::handleFrame(SOCKET s, uint8_t type, const std::vector<uint8_t>& pa
                 peer_ = logx::fromUtf8(name.empty() ? "iPad" : name);
             }
             LOG("Связь: подключён «%s», версия протокола %u", name.c_str(), version);
+            connectedAt_ = GetTickCount64();
             if (version != proto::kVersion)
                 LOG("Связь: версии протокола различаются (ПК %u, iPad %u) — обновите обе части", proto::kVersion,
                     version);
@@ -785,6 +823,7 @@ bool Session::handleFrame(SOCKET s, uint8_t type, const std::vector<uint8_t>& pa
                 LOG("Видео: iPad просит %s, область %ux%u, %u к/с, %u кбит/с", c.enabled ? "включить" : "выключить",
                     c.maxWidth, c.maxHeight, c.fps, c.bitrateKbps);
                 video_.setControl(c);
+                videoWanted_ = c.enabled;
             }
             return true;
         }

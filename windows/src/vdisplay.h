@@ -45,6 +45,8 @@ public:
 
     // Состояние драйвера для меню («установлен», «не установлен», …).
     static std::string driverStatusText();
+    // То же для окна программы: "ok", "missing", "disabled", "restart", "problem".
+    static const char* driverStatusCode();
     // Запись своих разрешений драйвера (вызывается в копии ComboPad с правами администратора).
     static bool writeCustomModes(const std::wstring& spec, std::string& err);
     // Для проверки: какой режим монитора был бы выбран для экрана w×h (ничего не меняет).

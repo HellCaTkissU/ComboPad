@@ -16,11 +16,26 @@ struct ComboPadApp: App {
                 .environmentObject(penState)
                 .environmentObject(profiles)
                 .preferredColorScheme(.dark)
+                .tint(Brand.accent)
                 .onAppear {
                     // Пока приложение открыто, экран iPad не гаснет.
                     UIApplication.shared.isIdleTimerDisabled = true
-                    link.start(allowWiFi: settings.allowWiFi, deviceName: UIDevice.current.name)
+                    if let demo = DemoScreen.name {
+                        startDemo(demo)
+                    } else {
+                        link.start(allowWiFi: settings.allowWiFi, deviceName: UIDevice.current.name)
+                    }
                 }
+        }
+    }
+
+    /// Снимки экранов в симуляторе: показное состояние, альбомная ориентация, без сети.
+    private func startDemo(_ screen: String) {
+        settings.onboardingDone = screen != "onboarding"
+        settings.mode = screen == "monitor" ? .monitor : .tablet
+        link.applyDemo(screen)
+        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
         }
     }
 }

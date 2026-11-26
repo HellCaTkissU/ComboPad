@@ -35,6 +35,16 @@ public:
     void setTarget(const VideoTarget& t);
     void requestKeyframe() { keyRequest_ = true; }
 
+    // Для окна программы: сколько отправлено и в каком размере (0×0 — видео не идёт).
+    struct Stats {
+        uint64_t frames = 0;
+        uint64_t bytes = 0;
+        int width = 0;
+        int height = 0;
+        std::string encoder;
+    };
+    Stats stats() const;
+
 private:
     void threadMain();
 
@@ -43,10 +53,16 @@ private:
     std::atomic<bool> running_{false};
     std::atomic<bool> keyRequest_{false};
 
-    std::mutex mu_;
+    mutable std::mutex mu_;
     proto::VideoControl control_;
     VideoTarget target_;
     uint32_t version_ = 0;
+
+    std::atomic<uint64_t> totalFrames_{0};
+    std::atomic<uint64_t> totalBytes_{0};
+    std::atomic<int> outW_{0};
+    std::atomic<int> outH_{0};
+    std::string encoderName_;  // под mu_
 };
 
 // Проверка видео на этом ПК: захват + кодирование frames кадров, запись в файл .h264.

@@ -15,6 +15,12 @@ struct ContentView: View {
                        mode: settings.mode, panelSide: settings.panelSide, fingerMode: settings.fingerMode)
                 .ignoresSafeArea()
 
+            if !link.isConnected {
+                BrandBackground()
+                    .allowsHitTesting(false)  // касания проходят к поверхности пера
+                    .transition(.opacity)
+            }
+
             if showPanel {
                 HStack(spacing: 0) {
                     if settings.panelSide == .right { Spacer(minLength: 0) }
@@ -73,6 +79,7 @@ struct ContentView: View {
         .onAppear {
             pushSettings()
             if settings.mode == .monitor { hideBarSoon() }
+            if DemoScreen.name == "settings" { showSettings = true }
         }
         .onChange(of: settings.mode) {
             pushSettings()
@@ -126,15 +133,14 @@ struct NoticeView: View {
         VStack(spacing: 14) {
             ProgressView()
                 .controlSize(.large)
-                .tint(Color.white)
+                .tint(Brand.accent)
             Text(text)
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(Color.white.opacity(0.9))
+                .foregroundStyle(Brand.text)
                 .multilineTextAlignment(.center)
         }
-        .padding(28)
-        .frame(maxWidth: 480)
-        .background(Color(white: 0.1).opacity(0.92), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .frame(maxWidth: 420)
+        .brandCard(padding: 30, radius: 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -145,24 +151,21 @@ struct VideoErrorView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 34))
-                .foregroundStyle(Color.orange)
+            BrandIcon(systemName: "exclamationmark.triangle.fill", size: 56, tint: Brand.warn)
             Text("Видео недоступно")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(Color.white)
+                .font(.system(size: 21, weight: .semibold))
+                .foregroundStyle(Brand.text)
             Text(text)
                 .font(.system(size: 15))
-                .foregroundStyle(Color.white.opacity(0.8))
+                .foregroundStyle(Brand.text.opacity(0.85))
                 .multilineTextAlignment(.center)
-            Text("Перо при этом работает. Переключитесь на «Планшет» или проверьте ПК: меню значка → «Проверить видео».")
+            Text("Перо при этом работает. Переключитесь на «Планшет» или проверьте ПК: окно ComboPad → «Второй монитор» → «Проверить видео».")
                 .font(.footnote)
-                .foregroundStyle(Color.white.opacity(0.55))
+                .foregroundStyle(Brand.muted)
                 .multilineTextAlignment(.center)
         }
-        .padding(28)
-        .frame(maxWidth: 520)
-        .background(Color(white: 0.1).opacity(0.92), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .frame(maxWidth: 480)
+        .brandCard(padding: 30, radius: 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -253,62 +256,46 @@ struct TopBar: View {
     }
 }
 
-/// Подсказка, пока ПК не подключён.
+/// Экран, пока ПК не подключён: два способа подключения — кабель и Wi-Fi.
 struct WaitingView: View {
     @EnvironmentObject private var link: PCLink
     @EnvironmentObject private var settings: AppSettings
 
     var body: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "cable.connector")
-                .font(.system(size: 44, weight: .light))
-                .foregroundStyle(Color.white.opacity(0.7))
-            Text(title)
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(Color.white)
-            VStack(alignment: .leading, spacing: 10) {
-                step(1, "Запустите ComboPad на Windows — у часов появится значок.")
-                step(2, "Подключите iPad кабелем к ПК.")
-                step(3, "Если iPad спросит «Доверять этому компьютеру?» — нажмите «Доверять».")
+        VStack(alignment: .leading, spacing: 24) {
+            HStack(spacing: 18) {
+                BrandLogo(size: 68)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.system(size: 30, weight: .bold))
+                        .foregroundStyle(Brand.text)
+                    HStack(spacing: 8) {
+                        if link.status == .connecting {
+                            ProgressView().controlSize(.small).tint(Brand.warn)
+                        } else {
+                            Circle().fill(Brand.warn).frame(width: 8, height: 8)
+                        }
+                        Text(subtitle)
+                            .font(.system(size: 16))
+                            .foregroundStyle(Brand.muted)
+                    }
+                }
             }
-            HStack(spacing: 10) {
-                Rectangle().fill(Color.white.opacity(0.15)).frame(height: 1)
-                Text("или без кабеля")
-                    .font(.footnote)
-                    .foregroundStyle(Color.white.opacity(0.5))
-                    .fixedSize()
-                Rectangle().fill(Color.white.opacity(0.15)).frame(height: 1)
+
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 16) { cableCard; wifiCard }
+                VStack(spacing: 16) { cableCard; wifiCard }
             }
-            Button {
-                settings.allowWiFi = true
-                link.startPairing()
-            } label: {
-                Label("Подключить ПК по Wi-Fi", systemImage: "wifi")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.borderedProminent)
-            Text("ПК и iPad в одной сети Wi-Fi. На обоих экранах появится одинаковый код — подтвердите его.")
-                .font(.footnote)
-                .foregroundStyle(Color.white.opacity(0.6))
-                .multilineTextAlignment(.center)
+
             if let message = link.errorMessage {
-                Text(message)
+                Label(message, systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote)
                     .foregroundStyle(Color.red.opacity(0.9))
-                    .multilineTextAlignment(.center)
-            }
-            if settings.allowWiFi {
-                Text(wifiHint)
-                    .font(.footnote)
-                    .foregroundStyle(Color.white.opacity(0.6))
-                    .multilineTextAlignment(.center)
             }
         }
-        .padding(32)
-        .frame(maxWidth: 520)
-        .background(Color(white: 0.1).opacity(0.92), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .frame(maxWidth: 820)
+        .brandCard(padding: 32, radius: 30)
+        .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -316,23 +303,81 @@ struct WaitingView: View {
         link.status == .connecting ? "Подключение…" : "Ждём ПК"
     }
 
-    private var wifiHint: String {
-        if let ip = NetInfo.wifiAddress() {
-            return "Wi-Fi включён (\(ip)). Если iPad уже подключался к этому ПК (кабелем или кодом), ПК найдёт его в сети сам."
+    private var subtitle: String {
+        link.status == .connecting ? "ПК найден, устанавливаем связь" : "Запустите ComboPad на компьютере с Windows"
+    }
+
+    private var cableCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            BrandIcon(systemName: "cable.connector")
+            Text("Кабелем")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Brand.text)
+            Text("Меньше задержка, iPad заряжается")
+                .font(.system(size: 14))
+                .foregroundStyle(Brand.muted)
+            VStack(alignment: .leading, spacing: 10) {
+                step(1, "Откройте ComboPad на ПК.")
+                step(2, "Подключите iPad кабелем USB-C.")
+                step(3, "Если iPad спросит «Доверять этому компьютеру?» — нажмите «Доверять».")
+            }
+            .padding(.top, 2)
         }
-        return "Wi-Fi включён в настройках, но iPad не подключён к сети Wi-Fi."
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Brand.card2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Brand.line, lineWidth: 1))
+    }
+
+    private var wifiCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            BrandIcon(systemName: "wifi")
+            Text("По Wi-Fi")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Brand.text)
+            Text("Без проводов: ПК и iPad в одной сети. Связь зашифрована.")
+                .font(.system(size: 14))
+                .foregroundStyle(Brand.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                settings.allowWiFi = true
+                link.startPairing()
+            } label: {
+                Label("Подключить ПК по Wi-Fi", systemImage: "wifi")
+            }
+            .buttonStyle(BrandButtonStyle(wide: true))
+            .padding(.top, 2)
+            Text(wifiHint)
+                .font(.footnote)
+                .foregroundStyle(Brand.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Brand.card2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Brand.line, lineWidth: 1))
+    }
+
+    private var wifiHint: String {
+        if !settings.allowWiFi {
+            return "На iPad и ПК появится одинаковый код — подтвердите его на обоих."
+        }
+        if let ip = NetInfo.wifiAddress() {
+            return "iPad в сети: \(ip). Если он уже подключался к этому ПК, ПК найдёт его сам."
+        }
+        return "iPad не подключён к Wi-Fi — включите Wi-Fi в настройках iPad."
     }
 
     private func step(_ n: Int, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Text("\(n)")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(Color.black)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Brand.accent)
                 .frame(width: 22, height: 22)
-                .background(Color.white.opacity(0.85), in: Circle())
+                .background(Brand.accent.opacity(0.14), in: Circle())
             Text(text)
-                .font(.system(size: 16))
-                .foregroundStyle(Color.white.opacity(0.85))
+                .font(.system(size: 15))
+                .foregroundStyle(Brand.text.opacity(0.9))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

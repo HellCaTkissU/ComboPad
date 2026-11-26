@@ -410,6 +410,17 @@ std::string VirtualDisplay::driverStatusText() {
     return "неизвестно";
 }
 
+const char* VirtualDisplay::driverStatusCode() {
+    switch (queryDriver()) {
+        case DriverStatus::Ok: return "ok";
+        case DriverStatus::NotInstalled: return "missing";
+        case DriverStatus::Disabled: return "disabled";
+        case DriverStatus::RestartRequired: return "restart";
+        case DriverStatus::Problem: return "problem";
+    }
+    return "problem";
+}
+
 std::string VirtualDisplay::describeModePick(const std::wstring& device, int w, int h, int hz) {
     const std::vector<Candidate> list = listCandidates(device);
     int rotated = 0;

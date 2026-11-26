@@ -24,7 +24,16 @@ add_executable(ComboPad WIN32
     src/touch_injector.cpp
     src/crypto.cpp
     src/mdns.cpp
+    src/webview.cpp
+    src/json.cpp
+    src/updater.cpp
+    res/ComboPad.rc
+    res/ComboPad.manifest
 )
+
+# Ресурсы зависят от страницы окна и загрузчика WebView2 — пересобирать .rc при их изменении.
+set_source_files_properties(res/ComboPad.rc PROPERTIES OBJECT_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/ui/app.html;${CMAKE_CURRENT_SOURCE_DIR}/res/ComboPad.ico;${CMAKE_CURRENT_SOURCE_DIR}/third_party/webview2/WebView2Loader.dll;${CMAKE_CURRENT_SOURCE_DIR}/src/version.h")
 
 # Windows 10 1809+ (нужно для виртуального пера InjectSyntheticPointerInput).
 target_compile_definitions(ComboPad PRIVATE
@@ -33,7 +42,7 @@ target_compile_definitions(ComboPad PRIVATE
 )
 
 if(MSVC)
-    target_compile_options(ComboPad PRIVATE /utf-8 /W4 /permissive-)
+    target_compile_options(ComboPad PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/utf-8 /W4 /permissive->)
     # Статическая библиотека C++: на другом ПК не нужен «Visual C++ Redistributable».
     set_property(TARGET ComboPad PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
@@ -41,4 +50,5 @@ endif()
 target_link_libraries(ComboPad PRIVATE
     ws2_32 user32 shell32 gdi32 advapi32 ole32 oleaut32 winmm
     d3d11 dxgi mfplat mfuuid setupapi cfgmgr32 bcrypt crypt32
+    winhttp shlwapi dwmapi
 )

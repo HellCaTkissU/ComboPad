@@ -46,6 +46,29 @@ struct Options {
     int pairTestAnswer = 0;     // только для проверок: 0 — спросить, 1 — «Да», 2 — «Нет» без окна
 };
 
+// Окно «Код совпадает?» для привязки по Wi-Fi. Если программа его не даёт — обычное окно Windows.
+class PairPrompt {
+public:
+    virtual ~PairPrompt() = default;
+    // Показать код. false — показать негде (тогда спросим обычным окном).
+    virtual bool show(const std::wstring& ipadName, const std::wstring& code, bool replacesOther, int seconds) = 0;
+    virtual int answer() = 0;  // 0 — ещё не ответили, IDYES, IDNO
+    virtual void close() = 0;  // убрать окно (ответ больше не нужен)
+};
+
+// Для окна программы: что сейчас происходит на связи.
+struct LinkStats {
+    bool connected = false;
+    bool wifi = false;
+    std::wstring peer;
+    ULONGLONG connectedAt = 0;  // GetTickCount64 начала сеанса
+    uint64_t penEvents = 0;
+    bool videoWanted = false;   // iPad просит видео («Зеркало» или «Монитор»)
+    bool displayWanted = false; // iPad просит второй монитор
+    VideoStreamer::Stats video;
+    std::string app;            // активная программа на ПК (для профилей кнопок)
+};
+
 class Session {
 public:
     void start(const Options& opt, HWND notifyWnd, UINT notifyMsg);
@@ -64,6 +87,9 @@ public:
     bool virtualDisplayActive() const;
 
     bool viaWifi() const { return wifiLink_.load(); }
+    LinkStats stats() const;
+    VirtualDisplay::Snapshot virtualDisplay() const { return vdisp_.snapshot(); }
+    void setPairPrompt(PairPrompt* p) { pairPrompt_ = p; }
     void setWifiAuto(bool on) { wifiAuto_ = on; }
     bool wifiAuto() const { return wifiAuto_.load(); }
 
@@ -115,9 +141,12 @@ private:
     KeySender keys_;
     VideoStreamer video_;
     VirtualDisplay vdisp_;
-    std::string lastApp_;  // активная программа, о которой уже сказали iPad
+    std::string lastApp_;  // активная программа, о которой уже сказали iPad (под mu_ для чтения снаружи)
     std::string lastNote_;
-    uint64_t penEvents_ = 0;
+    std::atomic<uint64_t> penEvents_{0};
+    std::atomic<ULONGLONG> connectedAt_{0};
+    std::atomic<bool> videoWanted_{false};
+    std::atomic<PairPrompt*> pairPrompt_{nullptr};
 
     // Wi-Fi
     std::atomic<bool> wifiLink_{false};  // текущее соединение — по сети (нужна защита)

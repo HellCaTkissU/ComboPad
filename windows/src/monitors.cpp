@@ -55,6 +55,7 @@ std::vector<MonitorInfo> enumMonitors() {
         const long h = m.rc.bottom - m.rc.top;
         std::wstring label = L"Монитор " + std::to_wstring(i + 1);
         std::wstring friendly = friendlyName(m.device);
+        m.name = friendly;
         if (!friendly.empty()) label += L" — " + friendly;
         label += L" (" + std::to_wstring(w) + L"×" + std::to_wstring(h) + (m.primary ? L", основной)" : L")");
         m.label = label;

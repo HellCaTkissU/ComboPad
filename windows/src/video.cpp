@@ -51,6 +51,19 @@ void VideoStreamer::start(SendFn send) {
 void VideoStreamer::stop() {
     running_ = false;
     if (thread_.joinable()) thread_.join();
+    outW_ = 0;
+    outH_ = 0;
+}
+
+VideoStreamer::Stats VideoStreamer::stats() const {
+    Stats s;
+    s.frames = totalFrames_.load();
+    s.bytes = totalBytes_.load();
+    s.width = outW_.load();
+    s.height = outH_.load();
+    std::lock_guard<std::mutex> lk(mu_);
+    s.encoder = encoderName_;
+    return s;
 }
 
 void VideoStreamer::setControl(const proto::VideoControl& c) {
@@ -121,6 +134,8 @@ void VideoStreamer::threadMain() {
             capture.close();
             encoder.close();
             pipelineOk = false;
+            outW_ = 0;
+            outH_ = 0;
             haveImage = false;
             cursor.reset();
             if (ctl.enabled) {
@@ -149,6 +164,12 @@ void VideoStreamer::threadMain() {
                 }
                 if (pipelineOk) {
                     LOG("Видео: %s %dx%d -> %dx%d", capture.method(), srcW, srcH, outW, outH);
+                    outW_ = outW;
+                    outH_ = outH;
+                    {
+                        std::lock_guard<std::mutex> lk(mu_);
+                        encoderName_ = encoder.name();
+                    }
                     send(proto::makeVideoFormat(static_cast<uint16_t>(outW), static_cast<uint16_t>(outH),
                                                 static_cast<uint16_t>(srcW), static_cast<uint16_t>(srcH),
                                                 capture.method(), encoder.name()));
@@ -239,6 +260,8 @@ void VideoStreamer::threadMain() {
 
         ++framesSent;
         bytesSent += encoded.size();
+        ++totalFrames_;
+        totalBytes_ += encoded.size();
         if (now - statsStart > 10'000'000) {
             const double secs = static_cast<double>(now - statsStart) / 1e6;
             LOG("Видео: %.1f к/с, %.1f Мбит/с", framesSent / secs, bytesSent * 8 / secs / 1e6);

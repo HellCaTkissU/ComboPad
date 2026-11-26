@@ -7,3 +7,9 @@ xcuserdata/
 .DS_Store
 __pycache__/
 dist/
+
+# установщик: создаются при сборке (setup/build.ps1)
+setup/payload.zip
+setup/rsrc_windows_amd64.syso
+ipad/build-sim/
+ipad/screens/

@@ -6,27 +6,47 @@ on:
 
 jobs:
   windows:
-    name: Windows (ComboPad.exe)
+    name: Windows (установщик и ComboPad.exe)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: setup/go.mod
+          cache-dependency-path: setup/go.sum
       - name: Сборка
-        run: |
-          cmake -S windows -B build -A x64
-          cmake --build build --config Release
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File setup/build.ps1 -BuildDir build
+      - name: Проверки установщика
+        working-directory: setup
+        run: go test ./...
       - uses: actions/upload-artifact@v4
         with:
           name: ComboPad-Windows
-          path: build/Release/ComboPad.exe
+          path: |
+            dist/ComboPad-Setup-*.exe
+            dist/ComboPad-Setup-*.exe.sha256
+            dist/ComboPad.exe
 
   ipad:
     name: iPad (ComboPad.ipa)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Сборка
         run: bash ipad/build-ipa.sh
       - uses: actions/upload-artifact@v4
         with:
           name: ComboPad-iPad
           path: ipad/ComboPad.ipa
+
+  ipad-screens:
+    name: iPad (снимки экранов в симуляторе)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Снимки
+        run: bash ipad/screens.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ComboPad-iPad-screens
+          path: ipad/screens/*.png

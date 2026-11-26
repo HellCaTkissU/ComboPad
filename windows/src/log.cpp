@@ -1,5 +1,7 @@
 #include "log.h"
 
+#include <share.h>
+
 #include <windows.h>
 #include <shlobj.h>
 
@@ -39,7 +41,8 @@ void init(bool console) {
         CoTaskMemFree(base);
         CreateDirectoryW(dir.c_str(), nullptr);
         g_path = dir + L"\\combopad.log";
-        _wfopen_s(&g_file, g_path.c_str(), L"wb");
+        // Читать журнал (Блокнот, «Открыть журнал») можно, пока программа работает.
+        g_file = _wfsopen(g_path.c_str(), L"wb", _SH_DENYWR);
     }
 }
 

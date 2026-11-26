@@ -11,6 +11,32 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
+                    HStack(spacing: 16) {
+                        BrandLogo(size: 54)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("ComboPad")
+                                .font(.system(size: 20, weight: .bold))
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(link.isConnected ? Brand.ok : Brand.warn)
+                                    .frame(width: 8, height: 8)
+                                Text(connectionLine)
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                        Text(appVersion)
+                            .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(Brand.accent)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Brand.accent.opacity(0.12), in: Capsule())
+                    }
+                    .padding(.vertical, 6)
+                }
+
+                Section {
                     Picker("Режим", selection: $settings.mode) {
                         ForEach(WorkMode.allCases) { m in
                             Label(m.title, systemImage: m.icon).tag(m)
@@ -44,7 +70,7 @@ struct SettingsView: View {
                     } header: {
                         Text("Второй монитор")
                     } footer: {
-                        Text("Монитор появляется в Windows, пока iPad подключён в этом режиме, и исчезает через 15 секунд после отключения. Разрешение — как у экрана iPad; повернёшь iPad — повернётся и монитор. Нужен драйвер Parsec VDD на ПК (меню значка ComboPad → «Драйвер второго монитора»).")
+                        Text("Монитор появляется в Windows, пока iPad подключён в этом режиме, и исчезает через 15 секунд после отключения. Разрешение — как у экрана iPad; повернёшь iPad — повернётся и монитор. Нужен драйвер Parsec VDD на ПК (окно ComboPad → «Второй монитор»).")
                     }
                 }
 
@@ -164,7 +190,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Рабочая область")
                 } footer: {
-                    Text("Какой монитор ПК управляется пером — выбирается в меню значка ComboPad на Windows.")
+                    Text("Какой монитор ПК управляется пером — выбирается в окне ComboPad на ПК: «Перо и экран».")
                 }
 
                 Section {
@@ -213,6 +239,14 @@ struct SettingsView: View {
         return "обычная"
     }
 
+    private var connectionLine: String {
+        switch link.status {
+        case .connected(let peer): return "Подключено: \(peer)"
+        case .connecting: return "Подключение…"
+        default: return "ПК не подключён"
+        }
+    }
+
     private var appVersion: String {
         (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "—"
     }
@@ -253,7 +287,7 @@ struct PressureCurveView: View {
                     path.addLine(to: pt)
                 }
             }
-            ctx.stroke(path, with: .color(Color.accentColor), lineWidth: 2.5)
+            ctx.stroke(path, with: .color(Brand.accent), lineWidth: 2.5)
         }
     }
 }
