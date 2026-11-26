@@ -79,11 +79,11 @@ final class PenSurfaceView: UIView, UIPencilInteractionDelegate, CursorSink {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = .black
+        backgroundColor = UIColor(red: 0.039, green: 0.059, blue: 0.118, alpha: 1)  // Brand.night
         isMultipleTouchEnabled = true
 
-        areaLayer.fillColor = UIColor(white: 0.07, alpha: 1).cgColor
-        areaLayer.strokeColor = UIColor(white: 0.28, alpha: 1).cgColor
+        areaLayer.fillColor = UIColor(red: 0.059, green: 0.090, blue: 0.188, alpha: 1).cgColor  // Brand.card2
+        areaLayer.strokeColor = UIColor(red: 0.157, green: 0.212, blue: 0.337, alpha: 1).cgColor  // рамка области
         areaLayer.lineWidth = 1.5
         layer.addSublayer(areaLayer)
 
@@ -110,7 +110,7 @@ final class PenSurfaceView: UIView, UIPencilInteractionDelegate, CursorSink {
         layer.addSublayer(dotLayer)
 
         nameLabel.font = .systemFont(ofSize: 13, weight: .medium)
-        nameLabel.textColor = UIColor(white: 0.45, alpha: 1)
+        nameLabel.textColor = UIColor(red: 0.584, green: 0.627, blue: 0.741, alpha: 0.8)  // Brand.muted
         addSubview(nameLabel)
 
         link.cursorSink = self

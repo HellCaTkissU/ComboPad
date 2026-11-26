@@ -9,7 +9,7 @@ struct SidePanel: View {
         VStack(spacing: 8) {
             Text(profile.name)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(0.55))
+                .foregroundStyle(Brand.muted)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
                 .frame(width: 72)
@@ -19,7 +19,8 @@ struct SidePanel: View {
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 6)
-        .background(Color(white: 0.11).opacity(0.92), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Brand.card.opacity(0.94), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Brand.line, lineWidth: 1))
         .id(profile.id)  // смена профиля пересоздаёт кнопки (и отпускает «залипшие»)
     }
 }
@@ -35,12 +36,14 @@ struct PanelButton: View {
     var body: some View {
         Text(action.title)
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(Color.white)
+            .foregroundStyle(foreground)
             .lineLimit(2)
             .minimumScaleFactor(0.7)
             .multilineTextAlignment(.center)
             .frame(width: 72, height: 44)
             .background(background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(latched || pressed ? Color.clear : Brand.line, lineWidth: 1))
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -77,8 +80,12 @@ struct PanelButton: View {
     }
 
     private var background: Color {
-        if latched { return Color.orange.opacity(0.85) }
-        if pressed { return Color.accentColor }
-        return Color.white.opacity(0.1)
+        if latched { return Brand.warn }
+        if pressed { return Brand.accent }
+        return Color.white.opacity(0.06)
+    }
+
+    private var foreground: Color {
+        latched || pressed ? Brand.accentInk : Brand.text
     }
 }

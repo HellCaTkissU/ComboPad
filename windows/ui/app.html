@@ -378,7 +378,7 @@ pre.report { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; backgrou
         <div class="card">
           <div class="big-ic"><svg><use href="#i-cable"/></svg></div>
           <h2>Кабель USB-C</h2>
-          <div class="sub">Задержка меньше всего. Нужна служба Apple Mobile Device — она ставится вместе с iTunes или «Устройствами Apple».</div>
+          <div class="sub">Задержка меньше всего, iPad заряжается. Нужна служба Apple Mobile Device — она ставится вместе с iTunes с сайта Apple (не из Microsoft Store).</div>
           <dl class="kv" id="cableKv"></dl>
           <div class="actions" id="cableActions"></div>
         </div>
@@ -598,7 +598,7 @@ function render() {
   // подключение
   put('cableKv', '<dt>Служба Apple</dt><dd>' + (appleOk ? '<span style="color:var(--ok)">работает</span>' : s.apple === 'stopped' ? '<span style="color:var(--warn)">остановлена</span>' : '<span style="color:var(--warn)">не установлена</span>') + '</dd>' +
     '<dt>Сейчас</dt><dd>' + (connected && s.via !== 'wifi' ? 'подключён ' + esc(s.peer) : 'iPad не подключён кабелем') + '</dd>');
-  put('cableActions', appleOk ? '' : '<button class="btn primary" data-open="https://www.apple.com/itunes/download/win64">' + icon('i-down') + 'Скачать iTunes</button><button class="btn" data-open="https://apps.microsoft.com/detail/9np83lwlpz9k">' + icon('i-ext') + 'Устройства Apple</button>');
+  put('cableActions', appleOk ? '' : '<button class="btn primary" data-open="https://www.apple.com/itunes/download/win64">' + icon('i-down') + 'Скачать iTunes с сайта Apple</button>');
   put('wifiKv', '<dt>Привязка</dt><dd>' + (s.wifi.paired ? '<span style="color:var(--ok)">iPad привязан</span>' : 'нет') + '</dd>' +
     (s.wifi.paired && s.wifi.ip ? '<dt>Адрес iPad</dt><dd>' + esc(s.wifi.ip) + '</dd>' : '') +
     '<dt>Сейчас</dt><dd>' + (connected && s.via === 'wifi' ? 'подключён по Wi-Fi' : 'не по Wi-Fi') + '</dd>');
