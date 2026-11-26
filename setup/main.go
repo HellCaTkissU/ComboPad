@@ -2,9 +2,9 @@
 
 // ComboPad-Setup-<версия>.exe — установщик ComboPad: внутри вся программа (payload.zip).
 //
-//	ComboPad-Setup-1.2.0.exe                       окно установки / обновления (как у Nora)
-//	ComboPad-Setup-1.2.0.exe --yes [папка]         тихо: установить или обновить и запустить
-//	ComboPad-Setup-1.2.0.exe --yes --no-start      … и не запускать
+//	ComboPad-Setup-1.2.1.exe                       окно установки / обновления (как у Nora)
+//	ComboPad-Setup-1.2.1.exe --yes [папка]         тихо: установить или обновить и запустить
+//	ComboPad-Setup-1.2.1.exe --yes --no-start      … и не запускать
 //	combopad-setup.exe --uninstall [--yes]   удаление (так вызывают «Установленные приложения»)
 //	COMBOPAD_SETUP_SANDBOX=<папка>           песочница: ярлыки, автозапуск и запись «Приложений»
 //	                                     не трогают систему, всё внутри этой папки

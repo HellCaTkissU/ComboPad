@@ -77,7 +77,8 @@ nav button .dot { margin-left: auto; width: 7px; height: 7px; border-radius: 50%
 /* ---------- содержимое ---------- */
 main { overflow-y: auto; min-height: 0; scroll-behavior: smooth; }
 main::-webkit-scrollbar { width: 10px; } main::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 10px; border: 3px solid var(--bg); }
-.page { display: none; padding: 26px 32px 32px; max-width: 1080px; animation: in .22s ease-out; }
+.page { display: none; padding: 26px 32px 32px; max-width: 1200px; margin: 0 auto; animation: in .22s ease-out; }
+@media (min-width: 1800px) { .page { max-width: 1320px; padding-top: 34px; } }
 .page.on { display: block; }
 @keyframes in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 h1 { margin: 0; font: 650 24px/1.2 "Segoe UI Variable Display", "Segoe UI", system-ui; letter-spacing: -.015em; }

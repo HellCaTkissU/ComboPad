@@ -580,7 +580,12 @@ bool createMainWindow() {
 void showMainWindow() {
     g.wantWindow = true;
     if (!createMainWindow()) return;
-    ShowWindow(g.ui, IsIconic(g.ui) ? SW_RESTORE : SW_SHOW);
+    // Развёрнутое на весь экран окно остаётся таким и после перезапуска ComboPad.
+    int show = SW_SHOW;
+    if (IsIconic(g.ui)) show = SW_RESTORE;
+    else if (!IsWindowVisible(g.ui) && !IsZoomed(g.ui) && loadSetting(L"WindowMaximized") == L"1")
+        show = SW_SHOWMAXIMIZED;
+    ShowWindow(g.ui, show);
     g.web.setVisible(true);
     SetForegroundWindow(g.ui);
     if (GetForegroundWindow() != g.ui) {
@@ -603,6 +608,7 @@ void hideMainWindow() {
     if (!g.ui || !IsWindowVisible(g.ui)) return;
     declinePendingPair();
     g.wantWindow = false;
+    saveSetting(L"WindowMaximized", IsZoomed(g.ui) ? L"1" : L"0");
     ShowWindow(g.ui, SW_HIDE);
     g.web.setVisible(false);
     KillTimer(g.ui, kTickTimer);
@@ -1136,6 +1142,8 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_DESTROY: {
             declinePendingPair();
+            if (g.ui && IsWindowVisible(g.ui) && g.uiShot.empty())
+                saveSetting(L"WindowMaximized", IsZoomed(g.ui) ? L"1" : L"0");
             g.web.destroy();
             if (g.ui) {
                 HWND w = g.ui;
