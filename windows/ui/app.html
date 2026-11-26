@@ -489,6 +489,7 @@ function go(page) {
   $$('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.page === page));
   $$('.page').forEach((p) => p.classList.toggle('on', p.id === 'page-' + page));
   $('#main').scrollTop = 0;
+  if (page === 'pen' && S) { cache.map = null; renderMap(S); }  // карта считается по размеру видимого блока
   try { sessionStorage.setItem('page', page); } catch (e) {}
 }
 $$('#nav button').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
@@ -654,7 +655,7 @@ function renderMap(s) {
     i >= 0 ? 'Сейчас: ' + monName(s.monitors[i], i) + ', ' + s.monitors[i].w + '×' + s.monitors[i].h : 'Основной монитор';
   const ms = s.monitors;
   const key = JSON.stringify([ms, s.effective, all]);
-  if (cache.map !== key) {
+  if (cache.map !== key && $('#map').clientWidth > 0) {
     cache.map = key;
     const box = $('#map'); box.classList.toggle('all', all);
     if (!ms.length) { box.innerHTML = ''; } else {
