@@ -1,8 +1,10 @@
-# ComboPad 1.3
+# ComboPad 1.4
+
+*[English below](#english)*
 
 iPad Pro + Apple Pencil Pro как графический планшет и второй монитор для Windows.
 
-**Скачать готовое:** [Releases](https://github.com/HellCaTkissU/ComboPad/releases/latest) — установщик `ComboPad-Setup-1.3.0.exe` для ПК и `ComboPad.ipa` для iPad.
+**Скачать готовое:** [Releases](https://github.com/HellCaTkissU/ComboPad/releases/latest) — установщик `ComboPad-Setup-1.4.0.exe` для ПК и `ComboPad.ipa` для iPad.
 
 **Почему файлы маленькие.** Программа для ПК написана на C++ без тяжёлых библиотек, а её окно рисует движок Edge WebView2 — он уже есть в Windows 10/11, его не нужно везти с собой. Приложение для iPad использует то, что встроено в iPadOS. Поэтому установщик весит около 4 МБ, а `.ipa` — меньше мегабайта, и это нормально.
 
@@ -33,7 +35,9 @@ iPad Pro + Apple Pencil Pro как графический планшет и вт
   - Короткий тап «залипает» (оранжевая подсветка) до следующего тапа.
 - **Профили под программы.** Панель и радиальное меню сами меняются под программу, открытую на ПК: Photoshop, Krita, Clip Studio Paint, остальные. Всё редактируется: ⚙️ → «Профили кнопок». Можно добавить своё сочетание клавиш.
 
-**Язык iPad-приложения** — русский или английский: ⚙️ → «Язык · Language» или переключатель на первом экране знакомства. По умолчанию — как на iPad. Меняется сразу, без перезапуска.
+**Язык** — русский или английский, и на iPad, и на ПК. Меняется сразу, без перезапуска.
+- iPad: ⚙️ → «Язык · Language» или переключатель на первом экране знакомства. По умолчанию — как на iPad.
+- ПК: окно ComboPad → «Программа» → «Язык · Language» или меню значка у часов. По умолчанию — как в Windows. Установщик открывается на том же языке, и в нём тоже есть переключатель RU / EN.
 
 **Видео** («Зеркало» и «Монитор»)
 - H.264. Сжимает видеокарта (NVIDIA, AMD, Intel), а если её кодировщик недоступен — процессор. На iPad видео декодируется аппаратно, кадр показывается сразу, без буфера.
@@ -67,19 +71,19 @@ iPad Pro + Apple Pencil Pro как графический планшет и вт
 
 ## Установка на ПК (Windows 10 1809+ / Windows 11)
 
-1. **`ComboPad-Setup-1.3.0.exe`** со страницы [Releases](https://github.com/HellCaTkissU/ComboPad/releases/latest) — запусти. Откроется установщик:
+1. **`ComboPad-Setup-1.4.0.exe`** со страницы [Releases](https://github.com/HellCaTkissU/ComboPad/releases/latest) — запусти. Откроется установщик:
    - папка (по умолчанию `%LOCALAPPDATA%\Programs\ComboPad`, права администратора не нужны) — кнопка «Обзор…»;
    - ярлыки на рабочем столе и в «Пуске», запуск вместе с Windows, «Запустить после установки».
    - Если Windows предупредит «Windows защитил ваш компьютер» — «Подробнее» → «Выполнить в любом случае» (у программы нет платной цифровой подписи).
    - Запущенный ещё раз, установщик сам видит установленную версию и предлагает «Обновить», «Переустановить» или «Откатить». Три прежние версии хранятся для отката.
    - Удаление — как у обычной программы: Параметры → Приложения → ComboPad → «Удалить» (спросит, удалить ли настройки и привязку iPad).
-   - Тихая установка: `ComboPad-Setup-1.3.0.exe --yes [папка] [--no-start]`.
+   - Тихая установка: `ComboPad-Setup-1.4.0.exe --yes [папка] [--no-start]`.
 2. **Окно ComboPad** откроется само. В нём всё, что нужно:
    - **Обзор** — подключён ли iPad, по кабелю или Wi-Fi, какой режим на iPad, сколько событий пера и кадров видео идёт, и список «Готовность»: что ещё нужно на этом ПК;
    - **Перо и экран** — карта мониторов: нажми на монитор, которым управляет перо; советы для Krita, Clip Studio и Photoshop;
    - **Подключение** — кабель и Wi-Fi, привязанный iPad, «Забыть iPad»;
    - **Второй монитор** — драйвер Parsec VDD и проверка видео;
-   - **Программа** — автозапуск, проверка обновлений, светлое или тёмное оформление, журнал, выход.
+   - **Программа** — автозапуск, проверка обновлений, светлое или тёмное оформление, язык, журнал, выход.
 
    Закрытое окно не выключает ComboPad: он работает у часов (значок с пером: 🟢 подключено, 🟠 ждём iPad, ⚪ нет службы Apple). Щелчок по значку открывает окно, правый щелчок — короткое меню.
 3. **iTunes с сайта Apple** (не из Microsoft Store) — **только для кабеля**. Он ставит службу Apple Mobile Device, через неё идёт связь с iPad по кабелю. Если подключаешься только по Wi-Fi, iTunes не нужен. Кнопка «Скачать iTunes» есть в окне ComboPad → «Подключение».
@@ -200,6 +204,7 @@ ComboPad/
 │   ├── keys.cpp                сочетания клавиш
 │   ├── video.cpp, capture.cpp, convert.cpp, encoder.cpp, cursor.cpp   видео
 │   ├── vdisplay.cpp            второй монитор (Parsec VDD)
+│   ├── lang.cpp                русский и английский: tr("…", "…"), язык Windows
 │   └── monitors.cpp, tray_icon.cpp, log.cpp, net.cpp
 ├── ipad/
 │   ├── build-ipa.sh, ComboPad-Info.plist
@@ -252,4 +257,28 @@ ComboPad.exe --dry-run --usbmux-port 27019 --mdns-test-port 5399 --device-port 4
 | `--vdd-check` | Состояние драйвера второго монитора и выбор режима — в журнал |
 | `--forget-pairing` | Забыть привязку iPad для Wi-Fi |
 | `--ui-shot FILE.png [--ui-page pen]` | Снимок окна программы в файл и выход |
+| `--lang ru\|en` | Язык надписей на этот запуск (настройка не меняется) |
 | `--usbmux-port`, `--device-port`, `--mdns-test-port`, `--insecure-tcp`, `--test-pattern`, `--exit-after`, `--vdd-modes`, `--pair-test-answer yes\|no` | Служебные, для проверок |
+
+---
+
+## English
+
+ComboPad turns an iPad Pro with Apple Pencil Pro into a drawing tablet and a second monitor for Windows. Both apps can be switched to English: on the PC — ComboPad window → **App** → **Язык · Language** (or the tray icon menu); on the iPad — ⚙️ → **Язык · Language**. By default each follows the system language.
+
+**Modes** (switch at the top of the iPad screen): **Monitor** — the iPad becomes a real second Windows screen; **Mirror** — the iPad shows a PC monitor and you draw on it; **Tablet** — like a Wacom, no picture on the iPad, lowest latency.
+
+**Install on the PC** (Windows 10 1809+ / 11)
+1. Download `ComboPad-Setup-1.4.0.exe` from [Releases](https://github.com/HellCaTkissU/ComboPad/releases/latest) and run it (no admin rights needed). If Windows SmartScreen warns you: **More info** → **Run anyway** (the app has no paid code signature).
+2. For the cable connection install **iTunes from apple.com** (not from the Microsoft Store) — it brings the Apple Mobile Device service. Wi-Fi works without it.
+3. For **Monitor** mode install the free **Parsec VDD** driver (`parsec-vdd-0.41.0.0.exe`); the ComboPad window → **Second monitor** has the link.
+4. ComboPad updates itself from Releases; settings are kept.
+
+**Install on the iPad**
+1. Download `ComboPad.ipa` from [Releases](https://github.com/HellCaTkissU/ComboPad/releases/latest) (built by GitHub, no Mac needed).
+2. Install it from Windows with **Sideloadly** over a cable, using your Apple ID. On the iPad, once: Settings → Privacy & Security → **Developer Mode** → on; Settings → General → **VPN & Device Management** → your Apple ID → Trust.
+3. With a free Apple ID the signature lasts 7 days: install the same `.ipa` again with Sideloadly.
+
+**Connect**: plug in the cable, or on the iPad tap **Connect the PC over Wi-Fi** and confirm the same 6-digit code on both devices. The Wi-Fi link is encrypted (AES-256-GCM).
+
+**Drawing apps**: Krita — Settings → Configure Krita → Tablet settings → **Windows 8+ Pointer Input**; Clip Studio Paint — File → Preferences → Tablet → **TabletPC**; Photoshop works right away (Windows Ink).

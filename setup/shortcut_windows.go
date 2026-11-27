@@ -135,7 +135,7 @@ func applyShortcuts(dir string, c choices) error {
 		lnk := filepath.Join(f.dir, "ComboPad.lnk")
 		if f.on {
 			_ = os.MkdirAll(f.dir, 0o755)
-			if err := createShortcut(lnk, exe, filepath.Dir(exe), ico, "ComboPad — iPad и Apple Pencil как графический планшет"); err != nil {
+			if err := createShortcut(lnk, exe, filepath.Dir(exe), ico, T("ComboPad — iPad и Apple Pencil как графический планшет")); err != nil {
 				errs = append(errs, err)
 			}
 		} else if isFile(lnk) && samePath(shortcutTarget(lnk), exe) {

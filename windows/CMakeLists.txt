@@ -27,6 +27,7 @@ add_executable(ComboPad WIN32
     src/webview.cpp
     src/json.cpp
     src/updater.cpp
+    src/lang.cpp
     res/ComboPad.rc
     res/ComboPad.manifest
 )

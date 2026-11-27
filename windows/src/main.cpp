@@ -15,6 +15,7 @@
 //   --exit-after N           выйти через N секунд (для автоматических проверок)
 //   --video-selftest N       проверить захват и кодирование видео на N кадрах и выйти
 //   --ui-shot FILE.png [--ui-page home|pen|link|display|app]   снимок окна программы и выход
+//   --lang ru|en             язык надписей на этот запуск (настройка не меняется)
 
 #include <winsock2.h>
 #include <windows.h>
@@ -33,6 +34,7 @@
 #include "capture.h"
 #include "crypto.h"
 #include "json.h"
+#include "lang.h"
 #include "log.h"
 #include "monitors.h"
 #include "net.h"
@@ -72,6 +74,9 @@ enum : UINT {
     IDM_WIFI_AUTO,
     IDM_WIFI_FORGET,
     IDM_AUTOSTART,
+    IDM_LANG_SYSTEM,
+    IDM_LANG_RU,
+    IDM_LANG_EN,
     IDM_ALLMON = 199,
     IDM_MON_BASE = 200,
     IDM_MON_LAST = 299
@@ -121,6 +126,7 @@ struct App {
     bool hideHintShown = false;
     std::wstring uiShot;  // --ui-shot
     std::string uiPage;   // --ui-page
+    std::string langArg;  // --lang
 
     // Скорости для окна.
     ULONGLONG rateAt = 0;
@@ -249,22 +255,41 @@ void applyTarget() {
 
 std::wstring stateText(LinkState s) {
     switch (s) {
-        case LinkState::Starting: return L"запуск…";
+        case LinkState::Starting: return tr(L"запуск…", L"starting…");
         case LinkState::NoService:
-            return L"нет службы Apple Mobile Device (iTunes) — для кабеля установите iTunes, "
-                   L"или подключите iPad по Wi-Fi кодом";
-        case LinkState::NoDevice: return L"iPad не найден. Подключите кабель и нажмите «Доверять» на iPad";
+            return tr(L"нет службы Apple Mobile Device (iTunes) — для кабеля установите iTunes, "
+                      L"или подключите iPad по Wi-Fi кодом",
+                      L"no Apple Mobile Device service (iTunes) — install iTunes for the cable, "
+                      L"or pair the iPad over Wi-Fi with a code");
+        case LinkState::NoDevice:
+            return tr(L"iPad не найден. Подключите кабель и нажмите «Доверять» на iPad",
+                      L"iPad not found. Connect the cable and tap “Trust” on the iPad");
         case LinkState::AppNotRunning:
-            return g.opt.tcpHost.empty() ? L"откройте ComboPad на iPad"
-                                         : L"нет связи по сети. Откройте ComboPad на iPad и включите в нём Wi-Fi";
+            return g.opt.tcpHost.empty()
+                       ? tr(L"откройте ComboPad на iPad", L"open ComboPad on the iPad")
+                       : tr(L"нет связи по сети. Откройте ComboPad на iPad и включите в нём Wi-Fi",
+                            L"no network connection. Open ComboPad on the iPad and turn on Wi-Fi in it");
         case LinkState::NotFound:
-            return L"iPad не найден: подключите кабель или откройте ComboPad на iPad в той же сети Wi-Fi";
-        case LinkState::Pairing: return L"привязка iPad по Wi-Fi: сравните код на ПК и на iPad";
-        case LinkState::Connecting: return L"подключение…";
+            return tr(L"iPad не найден: подключите кабель или откройте ComboPad на iPad в той же сети Wi-Fi",
+                      L"iPad not found: connect the cable or open ComboPad on the iPad on the same Wi-Fi network");
+        case LinkState::Pairing:
+            return tr(L"привязка iPad по Wi-Fi: сравните код на ПК и на iPad",
+                      L"pairing the iPad over Wi-Fi: compare the code on the PC and on the iPad");
+        case LinkState::Connecting: return tr(L"подключение…", L"connecting…");
         case LinkState::Connected:
-            return (g.session.viaWifi() ? L"подключено по Wi-Fi: " : L"подключено: ") + g.session.peerName();
+            return (g.session.viaWifi() ? tr(L"подключено по Wi-Fi: ", L"connected over Wi-Fi: ")
+                                        : tr(L"подключено: ", L"connected: ")) +
+                   g.session.peerName();
     }
     return L"";
+}
+
+std::wstring targetShown() {
+    if (g.session.virtualDisplayActive()) return tr(L"iPad — второй монитор", L"iPad — second monitor");
+    if (g.targetSetting == L"*") return tr(L"Все мониторы", L"All monitors");
+    for (const MonitorInfo& m : g.monitors)
+        if (m.device == g.effectiveDevice) return m.shown();
+    return tr(L"Экран", L"Screen");
 }
 
 int iconFor(LinkState s) {
@@ -465,6 +490,8 @@ std::string buildState() {
         .str("apple", g.apple)
         .raw("vdd", json::Obj().str("code", g.vddCode).str("text", g.vddText).done())
         .str("theme", u8(g.theme))
+        .str("lang", lang::code())
+        .str("langSetting", lang::settingCode())
         .raw("update", upd.done())
         .boolean("autoUpdate", g.autoUpdate)
         .str("log", u8(logx::path()))
@@ -502,6 +529,11 @@ std::wstring loadPageHtml() {
         HGLOBAL h = res ? LoadResource(nullptr, res) : nullptr;
         const char* data = h ? static_cast<const char*>(LockResource(h)) : nullptr;
         if (data) utf8.assign(data, SizeofResource(nullptr, res));
+    }
+    if (lang::english()) {
+        const std::string ru = "<html lang=\"ru\"";
+        const size_t at = utf8.find(ru);
+        if (at != std::string::npos) utf8.replace(at, ru.size(), "<html lang=\"en\"");
     }
     return logx::fromUtf8(utf8);
 }
@@ -546,7 +578,7 @@ bool createMainWindow() {
     }
     const std::wstring html = loadPageHtml();
     if (html.empty()) {
-        onWebFailed("в программе нет страницы окна");
+        onWebFailed(tr("в программе нет страницы окна", "the program has no window page"));
         return false;
     }
 
@@ -560,7 +592,7 @@ bool createMainWindow() {
     g.ui = CreateWindowExW(0, kMainClass, kAppName, WS_OVERLAPPEDWINDOW, wa.left + (wa.right - wa.left - w) / 2,
                            wa.top + (wa.bottom - wa.top - h) / 2, w, h, nullptr, nullptr, inst, nullptr);
     if (!g.ui) {
-        onWebFailed("не удалось создать окно");
+        onWebFailed(tr("не удалось создать окно", "could not create the window"));
         return false;
     }
     applyWindowTheme();
@@ -615,8 +647,10 @@ void hideMainWindow() {
     if (!g.hideHintShown) {
         g.hideHintShown = true;
         saveSetting(L"HideHint", L"1");
-        balloon(L"ComboPad работает дальше",
-                L"Окно закрыто, но перо и связь с iPad работают. Открыть окно — значок ComboPad у часов.");
+        balloon(tr(L"ComboPad работает дальше", L"ComboPad keeps running"),
+                tr(L"Окно закрыто, но перо и связь с iPad работают. Открыть окно — значок ComboPad у часов.",
+                   L"The window is closed, but the pen and the iPad connection keep working. "
+                   L"To open the window, click the ComboPad icon next to the clock."));
     }
 }
 
@@ -627,8 +661,12 @@ public:
     bool show(const std::wstring& ipadName, const std::wstring& code, bool replacesOther, int seconds) override {
         if (!usable.load()) return false;  // окна нет — спросит обычное окно Windows
         answer_ = 0;
-        std::wstring text = L"iPad «" + ipadName + L"» хочет подключиться к этому компьютеру по Wi-Fi.\n\nКод:   " +
-                            code + L"\n\nНа экране iPad сейчас такой же код? Нажмите «Да», только если коды совпадают.";
+        std::wstring text =
+            lang::english()
+                ? L"iPad “" + ipadName + L"” wants to connect to this computer over Wi-Fi.\n\nCode:   " + code +
+                      L"\n\nDoes the iPad show the same code right now? Click “Yes” only if the codes match."
+                : L"iPad «" + ipadName + L"» хочет подключиться к этому компьютеру по Wi-Fi.\n\nКод:   " + code +
+                      L"\n\nНа экране iPad сейчас такой же код? Нажмите «Да», только если коды совпадают.";
         const std::string msg = json::Obj()
                                     .str("type", "pair")
                                     .str("code", u8(code))
@@ -683,7 +721,7 @@ void onWebFailed(const std::string& why) {
         const std::wstring text = g.pendingPairText;
         g.pendingPair.clear();
         std::thread([text] {
-            const int r = MessageBoxW(nullptr, text.c_str(), L"ComboPad — новый iPad",
+            const int r = MessageBoxW(nullptr, text.c_str(), tr(L"ComboPad — новый iPad", L"ComboPad — new iPad"),
                                       MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND);
             g_pair.setAnswer(r == IDYES ? IDYES : IDNO);
         }).detach();
@@ -697,9 +735,13 @@ void onWebFailed(const std::string& why) {
     if (wasVisible || g.wantWindow) {
         g.wantWindow = false;
         const std::wstring text =
-            L"Окно ComboPad не открылось: " + logx::fromUtf8(why) +
-            L".\n\nComboPad при этом работает — его меню у часов (значок с пером).\n"
-            L"Окну нужен компонент Microsoft Edge WebView2 Runtime. Открыть страницу загрузки?";
+            lang::english()
+                ? L"The ComboPad window did not open: " + logx::fromUtf8(why) +
+                      L".\n\nComboPad is still running — its menu is next to the clock (the pen icon).\n"
+                      L"The window needs Microsoft Edge WebView2 Runtime. Open the download page?"
+                : L"Окно ComboPad не открылось: " + logx::fromUtf8(why) +
+                      L".\n\nComboPad при этом работает — его меню у часов (значок с пером).\n"
+                      L"Окну нужен компонент Microsoft Edge WebView2 Runtime. Открыть страницу загрузки?";
         if (MessageBoxW(nullptr, text.c_str(), kAppName, MB_YESNO | MB_ICONWARNING) == IDYES)
             ShellExecuteW(nullptr, L"open", L"https://developer.microsoft.com/microsoft-edge/webview2/", nullptr,
                           nullptr, SW_SHOWNORMAL);
@@ -736,8 +778,9 @@ void startUpdateCheck(bool manual) {
                 LOG("Обновления: последняя версия %s%s", r.version.c_str(),
                     g.upd.available ? " — можно обновить" : "");
                 if (g.upd.available && !was && !manual)
-                    balloon(L"Доступна ComboPad " + logx::fromUtf8(r.version),
-                            L"Откройте окно ComboPad, чтобы обновить. Настройки сохранятся.");
+                    balloon(tr(L"Доступна ComboPad ", L"ComboPad available: ") + logx::fromUtf8(r.version),
+                            tr(L"Откройте окно ComboPad, чтобы обновить. Настройки сохранятся.",
+                               L"Open the ComboPad window to update. Your settings will be kept."));
             }
             pushState();
         });
@@ -746,7 +789,7 @@ void startUpdateCheck(bool manual) {
 
 void startUpdateInstall() {
     if (!g.upd.available || !g.upd.busy.empty()) return;
-    g.upd.busy = "Скачиваю обновление…";
+    g.upd.busy = tr("Скачиваю обновление…", "Downloading the update…");
     g.upd.error.clear();
     pushState();
     const updater::Release rel = g.upd.release;
@@ -759,7 +802,8 @@ void startUpdateInstall() {
         std::string err;
         const bool ok = updater::downloadSetup(rel, path, [](int pct) {
             runOnUi([pct] {
-                g.upd.busy = pct >= 0 ? "Скачиваю… " + std::to_string(pct) + " %" : "Скачиваю…";
+                g.upd.busy = pct >= 0 ? tr("Скачиваю… ", "Downloading… ") + std::to_string(pct) + " %"
+                                : std::string(tr("Скачиваю…", "Downloading…"));
                 pushState();
             });
         }, err);
@@ -768,11 +812,11 @@ void startUpdateInstall() {
                 g.upd.busy.clear();
                 g.upd.error = err;
                 LOG("Обновление: %s", err.c_str());
-                toast("Не удалось обновить: " + err);
+                toast(tr("Не удалось обновить: ", "Update failed: ") + err);
                 pushState();
                 return;
             }
-            g.upd.busy = "Устанавливаю…";
+            g.upd.busy = tr("Устанавливаю…", "Installing…");
             pushState();
             // Тихая установка: установщик закроет эту копию, заменит программу и запустит новую.
             std::wstring cmd = L"\"" + path + L"\" --yes --app-args \"\"";
@@ -782,7 +826,7 @@ void startUpdateInstall() {
             if (!CreateProcessW(path.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si,
                                 &pi)) {
                 g.upd.busy.clear();
-                g.upd.error = "не удалось запустить установщик";
+                g.upd.error = tr("не удалось запустить установщик", "could not start the installer");
                 LOG("Обновление: не удалось запустить установщик (код %lu)", GetLastError());
                 pushState();
                 return;
@@ -808,7 +852,7 @@ void runVideoTest() {
             if (g.ui && g.pageReady) {
                 postToPage(json::Obj().str("type", "videoTest").str("report", report).done());
             } else {
-                const std::wstring text = L"Проверка видео (120 кадров):\n\n" + logx::fromUtf8(report);
+                const std::wstring text = tr(L"Проверка видео (120 кадров):\n\n", L"Video check (120 frames):\n\n") + logx::fromUtf8(report);
                 MessageBoxW(nullptr, text.c_str(), kAppName, MB_OK | MB_ICONINFORMATION | MB_TOPMOST);
             }
         });
@@ -819,6 +863,16 @@ void setTargetSetting(const std::wstring& v) {
     g.targetSetting = v;
     saveSetting(L"TargetMonitor", g.targetSetting);
     applyTarget();
+    pushState();
+}
+
+// Язык программы: сохранить и сразу перерисовать окно, подсказку значка и тексты проверок.
+void setLanguage(lang::Setting ls) {
+    lang::set(ls);
+    saveSetting(L"Language", logx::fromUtf8(lang::settingCode()));
+    LOG("Язык программы: %s (%s)", lang::settingCode(), lang::code());
+    updateTray(false);
+    refreshProbes(true);
     pushState();
 }
 
@@ -846,12 +900,13 @@ void onWebMessage(const std::string& text) {
     } else if (cmd == "forgetPairing") {
         crypto::forgetPairing();
         LOG("Wi-Fi: привязка iPad удалена");
-        toast("Привязка iPad удалена");
+        toast(tr("Привязка iPad удалена", "The iPad pairing was removed"));
         pushState();
     } else if (cmd == "setAutostart") {
         const bool on = m["on"].boolean();
         setAutostart(on);
-        toast(on ? "ComboPad будет запускаться вместе с Windows" : "Автозапуск выключен");
+        toast(on ? tr("ComboPad будет запускаться вместе с Windows", "ComboPad will start with Windows")
+                 : tr("Автозапуск выключен", "Start with Windows is off"));
         pushState();
     } else if (cmd == "videoTest") {
         runVideoTest();
@@ -877,6 +932,9 @@ void onWebMessage(const std::string& text) {
             applyWindowTheme();
             pushState();
         }
+    } else if (cmd == "lang") {
+        lang::Setting ls;
+        if (lang::parseSetting(m["value"].str(), ls)) setLanguage(ls);
     } else if (cmd == "checkUpdate") {
         startUpdateCheck(true);
     } else if (cmd == "installUpdate") {
@@ -898,23 +956,32 @@ void onLinkChanged() {
     g.shownState = st;
     updateTray(false);
     if (st == LinkState::Connected) {
-        balloon(L"iPad подключён", L"Перо управляет: " + g.session.targetName());
+        balloon(tr(L"iPad подключён", L"iPad connected"), tr(L"Перо управляет: ", L"The pen controls: ") + targetShown());
         g.wasConnected = true;
     } else if (g.wasConnected && st != LinkState::Connecting) {
-        balloon(L"iPad отключён", capitalized(stateText(st)));
+        balloon(tr(L"iPad отключён", L"iPad disconnected"), capitalized(stateText(st)));
         g.wasConnected = false;
     }
 }
 
 void showAbout() {
-    std::wstring text = L"ComboPad " + logx::fromUtf8(kVersion) +
-                        L"\n\niPad + Apple Pencil Pro как графический планшет.\n\n"
-                        L"1. Откройте ComboPad на iPad и подключите его кабелем\n"
-                        L"    или по Wi-Fi (на iPad: «Подключить ПК по Wi-Fi», затем код).\n"
-                        L"2. В меню значка выберите монитор, которым управляет перо.\n"
-                        L"3. Krita: Настройки → Планшет → «Windows 8+ Pointer Input».\n"
-                        L"    Clip Studio Paint: Файл → Настройки → Планшет → «TabletPC».\n\n"
-                        L"Журнал: " + logx::path();
+    std::wstring text = L"ComboPad " + logx::fromUtf8(kVersion);
+    if (lang::english())
+        text += L"\n\niPad + Apple Pencil Pro as a drawing tablet.\n\n"
+                L"1. Open ComboPad on the iPad and connect it with a cable\n"
+                L"    or over Wi-Fi (on the iPad: “Connect the PC over Wi-Fi”, then the code).\n"
+                L"2. In the icon menu, choose the monitor the pen controls.\n"
+                L"3. Krita: Settings → Tablet → “Windows 8+ Pointer Input”.\n"
+                L"    Clip Studio Paint: File → Preferences → Tablet → “TabletPC”.\n\n"
+                L"Log: " + logx::path();
+    else
+        text += L"\n\niPad + Apple Pencil Pro как графический планшет.\n\n"
+                L"1. Откройте ComboPad на iPad и подключите его кабелем\n"
+                L"    или по Wi-Fi (на iPad: «Подключить ПК по Wi-Fi», затем код).\n"
+                L"2. В меню значка выберите монитор, которым управляет перо.\n"
+                L"3. Krita: Настройки → Планшет → «Windows 8+ Pointer Input».\n"
+                L"    Clip Studio Paint: Файл → Настройки → Планшет → «TabletPC».\n\n"
+                L"Журнал: " + logx::path();
     MessageBoxW(g.wnd, text.c_str(), kAppName, MB_OK | MB_ICONINFORMATION);
 }
 
@@ -930,11 +997,18 @@ void handleCommand(UINT cmd) {
     } else if (cmd == IDM_VDDDRIVER) {
         const std::wstring status = logx::fromUtf8(VirtualDisplay::driverStatusText());
         const std::wstring text =
-            L"Драйвер второго монитора Parsec VDD: " + status +
-            L".\n\nОн нужен для режима «Монитор» на iPad: Windows видит iPad как настоящий второй экран.\n"
-            L"Драйвер бесплатный и подписан. Рекомендуемая версия — 0.41 (стабильная).\n"
-            L"Установка: скачать parsec-vdd-0.41.0.0.exe и запустить (нужны права администратора).\n\n"
-            L"Открыть страницу с описанием и ссылками на загрузку?";
+            lang::english()
+                ? L"Parsec VDD second-monitor driver: " + status +
+                      L".\n\nIt is needed for the “Monitor” mode on the iPad: Windows sees the iPad as a real "
+                      L"second screen.\n"
+                      L"The driver is free and signed. Recommended version: 0.41 (stable).\n"
+                      L"To install: download parsec-vdd-0.41.0.0.exe and run it (administrator rights needed).\n\n"
+                      L"Open the page with the description and download links?"
+                : L"Драйвер второго монитора Parsec VDD: " + status +
+                      L".\n\nОн нужен для режима «Монитор» на iPad: Windows видит iPad как настоящий второй экран.\n"
+                      L"Драйвер бесплатный и подписан. Рекомендуемая версия — 0.41 (стабильная).\n"
+                      L"Установка: скачать parsec-vdd-0.41.0.0.exe и запустить (нужны права администратора).\n\n"
+                      L"Открыть страницу с описанием и ссылками на загрузку?";
         if (MessageBoxW(g.wnd, text.c_str(), kAppName, MB_YESNO | MB_ICONINFORMATION) == IDYES)
             ShellExecuteW(nullptr, L"open", L"https://github.com/nomi-san/parsec-vdd/releases/tag/v0.41", nullptr,
                           nullptr, SW_SHOWNORMAL);
@@ -947,8 +1021,11 @@ void handleCommand(UINT cmd) {
         pushState();
     } else if (cmd == IDM_WIFI_FORGET) {
         if (MessageBoxW(g.wnd,
-                        L"Забыть iPad для Wi-Fi? По кабелю всё продолжит работать, а для Wi-Fi iPad нужно будет "
-                        L"привязать заново: кабелем или кодом (на iPad: Настройки → «Подключить ПК по Wi-Fi»).",
+                        tr(L"Забыть iPad для Wi-Fi? По кабелю всё продолжит работать, а для Wi-Fi iPad нужно будет "
+                           L"привязать заново: кабелем или кодом (на iPad: Настройки → «Подключить ПК по Wi-Fi»).",
+                           L"Forget the iPad for Wi-Fi? Everything keeps working over the cable, but for Wi-Fi the "
+                           L"iPad will need to be paired again: with a cable or a code (on the iPad: Settings → "
+                           L"“Connect the PC over Wi-Fi”)."),
                         kAppName, MB_YESNO | MB_ICONQUESTION) == IDYES) {
             crypto::forgetPairing();
             LOG("Wi-Fi: привязка iPad удалена");
@@ -957,6 +1034,12 @@ void handleCommand(UINT cmd) {
     } else if (cmd == IDM_AUTOSTART) {
         setAutostart(!autostartEnabled());
         pushState();
+    } else if (cmd == IDM_LANG_SYSTEM) {
+        setLanguage(lang::Setting::System);
+    } else if (cmd == IDM_LANG_RU) {
+        setLanguage(lang::Setting::Ru);
+    } else if (cmd == IDM_LANG_EN) {
+        setLanguage(lang::Setting::En);
     } else if (cmd == IDM_ALLMON) {
         setTargetSetting(L"*");
     } else if (cmd >= IDM_MON_BASE && cmd <= IDM_MON_LAST) {
@@ -969,7 +1052,7 @@ void showMenu() {
     g.monitors = enumMonitors();
     HMENU menu = CreatePopupMenu();
     if (!g.webBroken) {
-        AppendMenuW(menu, MF_STRING, IDM_OPEN, L"Открыть ComboPad");
+        AppendMenuW(menu, MF_STRING, IDM_OPEN, tr(L"Открыть ComboPad", L"Open ComboPad"));
         SetMenuDefaultItem(menu, IDM_OPEN, FALSE);
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     }
@@ -982,42 +1065,56 @@ void showMenu() {
     HMENU sub = CreatePopupMenu();
     for (size_t i = 0; i < g.monitors.size() && IDM_MON_BASE + i <= IDM_MON_LAST; ++i) {
         const bool checked = g.targetSetting != L"*" && g.monitors[i].device == g.effectiveDevice;
-        AppendMenuW(sub, MF_STRING | (checked ? MF_CHECKED : 0u), IDM_MON_BASE + i, g.monitors[i].label.c_str());
+        AppendMenuW(sub, MF_STRING | (checked ? MF_CHECKED : 0u), IDM_MON_BASE + i, g.monitors[i].shown().c_str());
     }
     AppendMenuW(sub, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(sub, MF_STRING | (g.targetSetting == L"*" ? MF_CHECKED : 0u), IDM_ALLMON, L"Все мониторы");
+    AppendMenuW(sub, MF_STRING | (g.targetSetting == L"*" ? MF_CHECKED : 0u), IDM_ALLMON,
+                tr(L"Все мониторы", L"All monitors"));
     if (g.session.virtualDisplayActive()) {
         AppendMenuW(sub, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(sub, MF_STRING | MF_GRAYED, 0, L"Сейчас перо работает на втором мониторе iPad");
+        AppendMenuW(sub, MF_STRING | MF_GRAYED, 0,
+                    tr(L"Сейчас перо работает на втором мониторе iPad", L"The pen is on the iPad second monitor now"));
     }
-    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(sub), L"Перо управляет монитором");
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(sub), tr(L"Перо управляет монитором", L"Pen monitor"));
 
     // Wi-Fi
     HMENU wifi = CreatePopupMenu();
     crypto::Pairing pair;
     if (crypto::loadPairing(pair)) {
-        const std::wstring info = L"iPad привязан" + (pair.lastIp.empty() ? std::wstring()
-                                                       : L" (последний адрес " + logx::fromUtf8(pair.lastIp) + L")");
+        const std::wstring info =
+            tr(L"iPad привязан", L"iPad paired") +
+            (pair.lastIp.empty() ? std::wstring()
+                                 : tr(L" (последний адрес ", L" (last address ") + logx::fromUtf8(pair.lastIp) + L")");
         AppendMenuW(wifi, MF_STRING | MF_GRAYED, 0, info.c_str());
     } else {
-        AppendMenuW(wifi, MF_STRING | MF_GRAYED, 0, L"iPad не привязан. Привязать: кабелем или на iPad");
-        AppendMenuW(wifi, MF_STRING | MF_GRAYED, 0, L"«Настройки → Подключить ПК по Wi-Fi» (код)");
+        AppendMenuW(wifi, MF_STRING | MF_GRAYED, 0,
+                    tr(L"iPad не привязан. Привязать: кабелем или на iPad", L"iPad not paired. Pair it with a cable or on the iPad:"));
+        AppendMenuW(wifi, MF_STRING | MF_GRAYED, 0,
+                    tr(L"«Настройки → Подключить ПК по Wi-Fi» (код)", L"“Settings → Connect the PC over Wi-Fi” (code)"));
     }
     AppendMenuW(wifi, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(wifi, MF_STRING | (g.session.wifiAuto() ? MF_CHECKED : 0u), IDM_WIFI_AUTO,
-                L"Подключаться по Wi-Fi, если нет кабеля");
-    AppendMenuW(wifi, MF_STRING | (pair.valid() ? 0u : MF_GRAYED), IDM_WIFI_FORGET, L"Забыть iPad…");
+                tr(L"Подключаться по Wi-Fi, если нет кабеля", L"Connect over Wi-Fi when there is no cable"));
+    AppendMenuW(wifi, MF_STRING | (pair.valid() ? 0u : MF_GRAYED), IDM_WIFI_FORGET, tr(L"Забыть iPad…", L"Forget iPad…"));
     AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(wifi), L"Wi-Fi");
     AppendMenuW(menu, MF_STRING | (autostartEnabled() ? MF_CHECKED : 0u), IDM_AUTOSTART,
-                L"Запускать вместе с Windows");
+                tr(L"Запускать вместе с Windows", L"Start with Windows"));
+    HMENU language = CreatePopupMenu();
+    const lang::Setting ls = lang::setting();
+    AppendMenuW(language, MF_STRING | (ls == lang::Setting::System ? MF_CHECKED : 0u), IDM_LANG_SYSTEM,
+                tr(L"Как в Windows", L"Same as Windows"));
+    AppendMenuW(language, MF_STRING | (ls == lang::Setting::Ru ? MF_CHECKED : 0u), IDM_LANG_RU, L"Русский");
+    AppendMenuW(language, MF_STRING | (ls == lang::Setting::En ? MF_CHECKED : 0u), IDM_LANG_EN, L"English");
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(language), L"Язык · Language");
 
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING | (g.selfTestRunning ? MF_GRAYED : 0u), IDM_VIDEOTEST, L"Проверить видео");
-    AppendMenuW(menu, MF_STRING, IDM_VDDDRIVER, L"Драйвер второго монитора…");
-    AppendMenuW(menu, MF_STRING, IDM_OPENLOG, L"Открыть журнал");
-    AppendMenuW(menu, MF_STRING, IDM_ABOUT, L"О программе");
+    AppendMenuW(menu, MF_STRING | (g.selfTestRunning ? MF_GRAYED : 0u), IDM_VIDEOTEST,
+                tr(L"Проверить видео", L"Check video"));
+    AppendMenuW(menu, MF_STRING, IDM_VDDDRIVER, tr(L"Драйвер второго монитора…", L"Second monitor driver…"));
+    AppendMenuW(menu, MF_STRING, IDM_OPENLOG, tr(L"Открыть журнал", L"Open log"));
+    AppendMenuW(menu, MF_STRING, IDM_ABOUT, tr(L"О программе", L"About"));
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING, IDM_EXIT, L"Выйти");
+    AppendMenuW(menu, MF_STRING, IDM_EXIT, tr(L"Выйти", L"Quit"));
 
     POINT pt;
     GetCursorPos(&pt);
@@ -1199,6 +1296,7 @@ void parseArgs() {
         else if (a == L"--forget-pairing") g.forgetPairing = true;
         else if (a == L"--ui-shot") g.uiShot = next();
         else if (a == L"--ui-page") g.uiPage = u8(next());
+        else if (a == L"--lang") g.langArg = u8(next());
         else if (a == L"--pair-test-answer") {  // только для проверок: ответ на окно с кодом без окна
             const std::wstring v = next();
             g.opt.pairTestAnswer = v == L"yes" ? 1 : (v == L"no" ? 2 : 0);
@@ -1211,6 +1309,12 @@ void parseArgs() {
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     parseArgs();
+    {
+        lang::Setting ls = lang::Setting::System;
+        lang::parseSetting(u8(loadSetting(L"Language")), ls);
+        if (!g.langArg.empty()) lang::parseSetting(g.langArg, ls);  // только на этот запуск
+        lang::set(ls);
+    }
     if (!g.vddModes.empty()) {
         // Служебный запуск с правами администратора: записать разрешения iPad в драйвер и выйти.
         // Журнал не открываем, чтобы не затереть журнал основной копии ComboPad.
@@ -1280,7 +1384,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     }
 
     if (!net::startup()) {
-        MessageBoxW(nullptr, L"Не удалось инициализировать сеть Windows.", kAppName, MB_OK | MB_ICONERROR);
+        MessageBoxW(nullptr, tr(L"Не удалось инициализировать сеть Windows.", L"Could not initialize Windows networking."),
+                    kAppName, MB_OK | MB_ICONERROR);
         return 1;
     }
 

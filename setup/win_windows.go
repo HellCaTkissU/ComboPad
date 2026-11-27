@@ -201,11 +201,10 @@ func setWindowIcons(hwnd uintptr) {
 	}
 }
 
-// systemLanguage — "ru" для русского, украинского, белорусского, казахского Windows, иначе "en".
+// systemLanguage — "ru" для русского Windows, иначе "en" (как «Как в Windows» в ComboPad).
 func systemLanguage() string {
 	id, _, _ := pGetUserDefaultUILanguage.Call()
-	switch id & 0x3ff {
-	case 0x19, 0x22, 0x23, 0x3f:
+	if id&0x3ff == 0x19 {
 		return "ru"
 	}
 	return "en"

@@ -427,6 +427,7 @@ pre.report { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; backgrou
         <div class="row"><div class="t"><b>Запускать вместе с Windows</b><span>ComboPad стартует свёрнутым и ждёт iPad</span></div><label class="sw"><input type="checkbox" id="autostart"><i></i></label></div>
         <div class="row"><div class="t"><b>Проверять обновления</b><span>При запуске и раз в 6 часов — на странице выпусков ComboPad на GitHub</span></div><label class="sw"><input type="checkbox" id="autoUpdate"><i></i></label></div>
         <div class="row"><div class="t"><b>Оформление</b><span>Светлое, тёмное или как в Windows</span></div><div class="seg" id="theme"><button data-v="system">Как в Windows</button><button data-v="light">Светлое</button><button data-v="dark">Тёмное</button></div></div>
+        <div class="row"><div class="t"><b>Язык · Language</b><span>Русский, English или как в Windows</span></div><div class="seg" id="lang"><button data-v="system">Как в Windows</button><button data-v="ru">Русский</button><button data-v="en">English</button></div></div>
       </div>
       <div class="card">
         <div class="about">
@@ -435,7 +436,7 @@ pre.report { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; backgrou
           <button class="btn" id="checkUpd"><svg><use href="#i-refresh"/></svg>Проверить обновления</button>
         </div>
         <div class="actions" style="margin-top:16px">
-          <button class="btn" data-open="https://github.com/HellCaTkissU/ComboPad#readme"><svg><use href="#i-file"/></svg>Инструкция</button>
+          <button class="btn" id="guideBtn" data-open="https://github.com/HellCaTkissU/ComboPad#readme"><svg><use href="#i-file"/></svg>Инструкция</button>
           <button class="btn" data-open="https://github.com/HellCaTkissU/ComboPad/releases"><svg><use href="#i-ext"/></svg>Все версии</button>
           <button class="btn" id="openLog"><svg><use href="#i-file"/></svg>Открыть журнал</button>
         </div>
@@ -485,6 +486,114 @@ let S = null;           // последнее состояние от ComboPad
 const cache = {};       // последний HTML блоков — чтобы не перерисовывать без изменений
 function put(id, html) { if (cache[id] === html) return; cache[id] = html; const el = document.getElementById(id); if (el) el.innerHTML = html; }
 
+// ---------- язык ----------
+// ComboPad сразу отдаёт страницу с <html lang="en">, если язык программы английский.
+// Надписи в разметке — по-русски, их английские варианты — в EN; тексты из кода — tr('рус', 'eng').
+let LANG = document.documentElement.lang === 'en' ? 'en' : 'ru';
+const tr = (ru, en) => (LANG === 'en' ? en : ru);
+const q = (t) => tr('«' + t + '»', '“' + t + '”');
+const EN = {
+  'iPad + Pencil для Windows': 'iPad + Pencil for Windows',
+  'Обзор': 'Overview',
+  'Перо и экран': 'Pen & screen',
+  'Подключение': 'Connection',
+  'Второй монитор': 'Second monitor',
+  'Программа': 'App',
+  'Запуск…': 'Starting…',
+  'Обновить': 'Update',
+  'Готовность': 'Readiness',
+  'Что нужно на этом компьютере для каждого способа работы': 'What this computer needs for each way of working',
+  'На каком мониторе работает Apple Pencil. Нажмите на монитор, чтобы выбрать его.': 'Which monitor Apple Pencil works on. Click a monitor to select it.',
+  'Монитор для пера': 'Pen monitor',
+  'Один монитор': 'One monitor',
+  'Все мониторы': 'All monitors',
+  'Настройки программ для рисования': 'Drawing app settings',
+  'Перо ComboPad работает как настоящее перо Windows (Windows Ink): нажим, наклон и вращение.': 'The ComboPad pen works like a real Windows pen (Windows Ink): pressure, tilt and rotation.',
+  'Настройки → Настроить Krita → Параметры планшета →': 'Settings → Configure Krita → Tablet settings →',
+  'Файл → Настройки → Планшет →': 'File → Preferences → Tablet →',
+  'Работает сразу. Если нажим не чувствуется — включите': 'Works right away. If pressure is not picked up, turn on',
+  'в настройках планшета.': 'in the tablet settings.',
+  'Режимы на iPad': 'Modes on the iPad',
+  'Режим выбирается на самом iPad — в верхней панели приложения ComboPad.': 'The mode is chosen on the iPad itself, in the top bar of the ComboPad app.',
+  'Планшет': 'Tablet',
+  'Экран iPad — графический планшет без картинки. Самая маленькая задержка.': 'The iPad screen is a drawing tablet without a picture. The lowest latency.',
+  'Зеркало': 'Mirror',
+  'На iPad видно выбранный монитор ПК, рисуете прямо по картинке.': 'The iPad shows the selected PC monitor, and you draw right on the picture.',
+  'Монитор': 'Monitor',
+  'iPad становится вторым монитором Windows, перо работает на нём. Нужен драйвер Parsec VDD.': 'The iPad becomes a second Windows monitor, and the pen works on it. Needs the Parsec VDD driver.',
+  'iPad подключается кабелем или по Wi-Fi. Кабель быстрее и заряжает iPad, Wi-Fi — без проводов.': 'The iPad connects with a cable or over Wi-Fi. The cable is faster and charges the iPad; Wi-Fi needs no wires.',
+  'Кабель USB-C': 'USB-C cable',
+  'Задержка меньше всего, iPad заряжается. Нужна служба Apple Mobile Device — она ставится вместе с iTunes с сайта Apple (не из Microsoft Store).': 'The lowest latency, and the iPad charges. Needs the Apple Mobile Device service, which comes with iTunes from the Apple website (not from the Microsoft Store).',
+  'ПК и iPad в одной сети. Всё, что идёт по сети, зашифровано (AES-256-GCM).': 'The PC and the iPad are on the same network. Everything sent over the network is encrypted (AES-256-GCM).',
+  'Подключаться по Wi-Fi': 'Connect over Wi-Fi',
+  'Когда кабеля нет — искать привязанный iPad в сети': 'When there is no cable, look for the paired iPad on the network',
+  'Как привязать iPad по Wi-Fi': 'How to pair the iPad over Wi-Fi',
+  'Один раз, дальше ПК находит iPad в сети сам.': 'Only once: after that the PC finds the iPad on the network by itself.',
+  'Откройте ComboPad на iPad и нажмите': 'Open ComboPad on the iPad and tap',
+  '«Подключить ПК по Wi-Fi»': '“Connect the PC over Wi-Fi”',
+  '(или в настройках iPad).': '(it is also in the app settings on the iPad).',
+  'На iPad и здесь, на ПК, появится одинаковый 6-значный код:': 'The same 6-digit code appears on the iPad and here on the PC:',
+  'Если коды совпадают — подтвердите на обоих устройствах. Чужое устройство подключиться не сможет.': 'If the codes match, confirm on both devices. Someone else’s device cannot connect.',
+  'В режиме «Монитор» Windows видит iPad как настоящий второй экран: на него можно перетащить окно.': 'In “Monitor” mode Windows sees the iPad as a real second screen: you can drag windows onto it.',
+  'Проверка видео': 'Video check',
+  'Захват экрана и сжатие H.264 на этом ПК — то, что нужно для режимов «Зеркало» и «Монитор». Проверка занимает несколько секунд.': 'Screen capture and H.264 compression on this PC, which the “Mirror” and “Monitor” modes need. The check takes a few seconds.',
+  'Проверить видео': 'Check video',
+  'ComboPad работает в фоне: закрытое окно не выключает программу, её значок остаётся у часов.': 'ComboPad runs in the background: closing the window does not quit it, and its icon stays next to the clock.',
+  'Запускать вместе с Windows': 'Start with Windows',
+  'ComboPad стартует свёрнутым и ждёт iPad': 'ComboPad starts minimized and waits for the iPad',
+  'Проверять обновления': 'Check for updates',
+  'При запуске и раз в 6 часов — на странице выпусков ComboPad на GitHub': 'At startup and every 6 hours, on the ComboPad releases page on GitHub',
+  'Оформление': 'Appearance',
+  'Светлое, тёмное или как в Windows': 'Light, dark or same as Windows',
+  'Как в Windows': 'Same as Windows',
+  'Светлое': 'Light',
+  'Тёмное': 'Dark',
+  'Русский, English или как в Windows': 'Russian, English or same as Windows',
+  'iPad Pro и Apple Pencil Pro как графический планшет и второй монитор': 'iPad Pro and Apple Pencil Pro as a drawing tablet and second monitor',
+  'Проверить обновления': 'Check for updates',
+  'Инструкция': 'Guide',
+  'Все версии': 'All versions',
+  'Открыть журнал': 'Open log',
+  'Выйти из ComboPad': 'Quit ComboPad',
+  'Перо и второй монитор перестанут работать до следующего запуска': 'The pen and the second monitor stop working until the next start',
+  'Выйти': 'Quit',
+  'Новый iPad хочет подключиться': 'A new iPad wants to connect',
+  'На экране iPad такой же код? Подтвердите, только если коды совпадают.': 'Does the iPad show the same code? Confirm only if the codes match.',
+  'Ранее привязанный iPad будет забыт (по кабелю он продолжит работать).': 'The previously paired iPad will be forgotten (it will keep working over the cable).',
+  'Нет, не совпадает': 'No, it doesn’t match',
+  'Код совпадает': 'The code matches',
+  'Отмена': 'Cancel',
+};
+const KEEP = new Set(['Язык · Language', 'Русский']);  // одинаково на обоих языках
+
+// Надписи разметки: [текстовый узел, русский текст] — собираются до первой отрисовки.
+const statics = [];
+(function collectStatics() {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement && n.parentElement.closest('script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (/[А-яЁё]/.test(n.nodeValue)) statics.push([n, n.nodeValue]);
+})();
+
+function applyLang(l) {
+  LANG = l === 'en' ? 'en' : 'ru';
+  document.documentElement.lang = LANG;
+  for (const [n, ru] of statics) {
+    const t = ru.trim(), en = EN[t];
+    if (LANG === 'en' && !en && !KEEP.has(t)) console.warn('ComboPad: нет перевода —', t);
+    n.nodeValue = LANG === 'en' && en ? ru.replace(t, en) : ru;
+  }
+  $('#guideBtn').dataset.open = 'https://github.com/HellCaTkissU/ComboPad' + (LANG === 'en' ? '#english' : '#readme');
+  for (const k in cache) delete cache[k];
+  if (S) render();
+}
+$$('#lang button').forEach((b) => b.addEventListener('click', () => {
+  $$('#lang button').forEach((x) => x.classList.toggle('on', x === b));
+  if (b.dataset.v !== 'system') applyLang(b.dataset.v);  // «как в Windows» — язык пришлёт ComboPad
+  send('lang', { value: b.dataset.v });
+}));
+if (LANG === 'en') applyLang('en');
+
 // ---------- навигация ----------
 function go(page) {
   $$('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.page === page));
@@ -507,13 +616,14 @@ function applyTheme(t) {
 $$('#theme button').forEach((b) => b.addEventListener('click', () => { applyTheme(b.dataset.v); send('theme', { value: b.dataset.v }); }));
 
 // ---------- тексты ----------
-const MODE = { tablet: 'Планшет', mirror: 'Зеркало', monitor: 'Монитор' };
+function modeName(m) { return { tablet: tr('Планшет', 'Tablet'), mirror: tr('Зеркало', 'Mirror'), monitor: tr('Монитор', 'Monitor') }[m] || ''; }
 function dur(sec) {
   sec = Math.max(0, Math.floor(sec || 0));
   const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+  if (LANG === 'en') return h ? h + ' h ' + m + ' min' : m ? m + ' min ' + s + ' s' : s + ' s';
   return h ? h + ' ч ' + m + ' мин' : m ? m + ' мин ' + s + ' с' : s + ' с';
 }
-function num(n) { return Number(n || 0).toLocaleString('ru-RU'); }
+function num(n) { return Number(n || 0).toLocaleString(LANG === 'en' ? 'en-US' : 'ru-RU'); }
 function linkKind(s) {
   if (s.link === 'connected') return 'ok';
   if (s.link === 'noService') return 'bad';
@@ -528,8 +638,8 @@ function render() {
 
   // боковая панель
   const led = $('#sideLed'); led.className = 'led ' + linkKind(s);
-  $('#sideTitle').textContent = connected ? 'Подключено' : s.link === 'pairing' ? 'Привязка iPad' : s.link === 'connecting' ? 'Подключение…' : 'Ждём iPad';
-  $('#sideSub').textContent = connected ? (s.via === 'wifi' ? 'Wi-Fi · ' : 'Кабель · ') + (s.peer || 'iPad') : s.link === 'noService' ? 'Кабель: нет службы Apple' : 'ComboPad ' + s.version;
+  $('#sideTitle').textContent = connected ? tr('Подключено', 'Connected') : s.link === 'pairing' ? tr('Привязка iPad', 'Pairing iPad') : s.link === 'connecting' ? tr('Подключение…', 'Connecting…') : tr('Ждём iPad', 'Waiting for iPad');
+  $('#sideSub').textContent = connected ? (s.via === 'wifi' ? 'Wi-Fi · ' : tr('Кабель · ', 'Cable · ')) + (s.peer || 'iPad') : s.link === 'noService' ? tr('Кабель: нет службы Apple', 'Cable: no Apple service') : 'ComboPad ' + s.version;
   $('#navDisplayDot').classList.toggle('hidden', s.vdd.code === 'ok');
   $('#navAppDot').classList.toggle('hidden', !(s.update && s.update.available));
   $('#ver').textContent = s.version;
@@ -542,28 +652,30 @@ function render() {
 
   let title, line = '', body = '';
   if (connected) {
-    title = (s.peer || 'iPad') + ' подключён';
-    line = '<span class="chip ok">' + icon(s.via === 'wifi' ? 'i-wifi' : 'i-cable') + (s.via === 'wifi' ? 'по Wi-Fi, зашифровано' : 'по кабелю') + '</span>' +
-           '<span class="chip">' + 'на связи ' + dur(s.since) + '</span>';
+    title = (s.peer || 'iPad') + tr(' подключён', ' connected');
+    line = '<span class="chip ok">' + icon(s.via === 'wifi' ? 'i-wifi' : 'i-cable') + (s.via === 'wifi' ? tr('по Wi-Fi, зашифровано', 'over Wi-Fi, encrypted') : tr('по кабелю', 'over the cable')) + '</span>' +
+           '<span class="chip">' + tr('на связи ', 'connected for ') + dur(s.since) + '</span>';
     body = '<div class="chips">' +
-      (s.mode ? '<span class="chip acc">' + icon(s.mode === 'monitor' ? 'i-monitor' : s.mode === 'mirror' ? 'i-video' : 'i-pen') + 'Режим «' + MODE[s.mode] + '»</span>' : '') +
-      '<span class="chip">' + icon('i-pen') + 'Перо → ' + esc(targetShort(s)) + '</span>' +
-      (s.app ? '<span class="chip">' + icon('i-app') + 'Активная программа: ' + esc(s.app) + '</span>' : '') +
+      (s.mode ? '<span class="chip acc">' + icon(s.mode === 'monitor' ? 'i-monitor' : s.mode === 'mirror' ? 'i-video' : 'i-pen') + tr('Режим «' + modeName(s.mode) + '»', '“' + modeName(s.mode) + '” mode') + '</span>' : '') +
+      '<span class="chip">' + icon('i-pen') + tr('Перо → ', 'Pen → ') + esc(targetShort(s)) + '</span>' +
+      (s.app ? '<span class="chip">' + icon('i-app') + tr('Активная программа: ', 'Active app: ') + esc(s.app) + '</span>' : '') +
       '</div>';
   } else if (s.link === 'pairing') {
-    title = 'Привязка iPad по Wi-Fi';
-    line = '<span>Сравните код на ПК и на iPad</span>';
-    body = pair ? '<div class="actions" style="margin-top:0"><button class="btn primary" id="showPair">Показать код</button></div>' : '';
+    title = tr('Привязка iPad по Wi-Fi', 'Pairing the iPad over Wi-Fi');
+    line = '<span>' + tr('Сравните код на ПК и на iPad', 'Compare the code on the PC and on the iPad') + '</span>';
+    body = pair ? '<div class="actions" style="margin-top:0"><button class="btn primary" id="showPair">' + tr('Показать код', 'Show code') + '</button></div>' : '';
   } else if (s.link === 'connecting' || s.link === 'starting') {
-    title = 'Подключение…';
+    title = tr('Подключение…', 'Connecting…');
     line = '<span>' + esc(s.statusText) + '</span>';
   } else {
-    title = 'Ждём iPad';
+    title = tr('Ждём iPad', 'Waiting for iPad');
     line = '<span>' + esc(s.statusText) + '</span>';
     body = '<ol class="steps">' +
-      '<li><span>Откройте приложение <b>ComboPad на iPad</b>.</span></li>' +
-      '<li><span>Подключите iPad <b>кабелем</b>' + (s.apple === 'missing' ? ' (сначала установите iTunes — см. «Подключение»)' : '') + ' — или нажмите на iPad <b>«Подключить ПК по Wi-Fi»</b>.</span></li>' +
-      '<li><span>Выберите режим на iPad: «Планшет», «Зеркало» или «Монитор».</span></li></ol>';
+      '<li><span>' + tr('Откройте приложение <b>ComboPad на iPad</b>.', 'Open the <b>ComboPad app on the iPad</b>.') + '</span></li>' +
+      '<li><span>' + tr('Подключите iPad <b>кабелем</b>', 'Connect the iPad <b>with a cable</b>') +
+        (s.apple === 'missing' ? tr(' (сначала установите iTunes — см. «Подключение»)', ' (install iTunes first, see “Connection”)') : '') +
+        tr(' — или нажмите на iPad <b>«Подключить ПК по Wi-Fi»</b>.', ', or tap <b>“Connect the PC over Wi-Fi”</b> on the iPad.') + '</span></li>' +
+      '<li><span>' + tr('Выберите режим на iPad: «Планшет», «Зеркало» или «Монитор».', 'Choose a mode on the iPad: “Tablet”, “Mirror” or “Monitor”.') + '</span></li></ol>';
   }
   $('#heroTitle').textContent = title;
   put('heroLine', line);
@@ -572,90 +684,116 @@ function render() {
 
   // плитки
   const v = s.video || {};
+  const unit = (t) => ' <small style="font-size:13px;color:var(--faint)">' + t + '</small>';
   const tile = (ic, k, val, sub, off) => '<div class="card tile"><div class="k">' + icon(ic) + k + '</div><div class="v' + (off ? ' off' : '') + '">' + val + '</div><div class="s">' + sub + '</div></div>';
   put('tiles',
-    tile('i-tablet', 'Режим на iPad', connected && s.mode ? MODE[s.mode] : '—', connected ? (s.mode === 'monitor' ? vdispShort(s) : s.mode === 'mirror' ? 'картинка ПК на iPad' : 'перо без картинки') : 'iPad не подключён', !connected) +
-    tile(s.via === 'wifi' ? 'i-wifi' : 'i-cable', 'Связь', connected ? (s.via === 'wifi' ? 'Wi-Fi' : 'Кабель') : '—', connected ? 'на связи ' + dur(s.since) : esc(shortState(s)), !connected) +
-    tile('i-pen', 'Перо', connected ? num(s.pen.perSec) + ' <small style="font-size:13px;color:var(--faint)">соб./с</small>' : '—', connected ? 'всего за сеанс: ' + num(s.pen.events) : 'Apple Pencil Pro', !connected) +
-    tile('i-video', 'Видео', connected && v.on ? (v.outFps || 0) + ' <small style="font-size:13px;color:var(--faint)">к/с</small>' : 'выкл.', connected && v.on ? (v.w && v.h ? v.w + '×' + v.h + ', ' : '') + (v.outKbps ? (v.outKbps / 1000).toFixed(1) + ' Мбит/с' : 'запуск…') : 'нужно для «Зеркала» и «Монитора»', !(connected && v.on)));
+    tile('i-tablet', tr('Режим на iPad', 'iPad mode'), connected && s.mode ? modeName(s.mode) : '—',
+      connected ? (s.mode === 'monitor' ? vdispShort(s) : s.mode === 'mirror' ? tr('картинка ПК на iPad', 'PC picture on the iPad') : tr('перо без картинки', 'pen without a picture')) : tr('iPad не подключён', 'iPad not connected'), !connected) +
+    tile(s.via === 'wifi' ? 'i-wifi' : 'i-cable', tr('Связь', 'Connection'), connected ? (s.via === 'wifi' ? 'Wi-Fi' : tr('Кабель', 'Cable')) : '—',
+      connected ? tr('на связи ', 'connected for ') + dur(s.since) : esc(shortState(s)), !connected) +
+    tile('i-pen', tr('Перо', 'Pen'), connected ? num(s.pen.perSec) + unit(tr('соб./с', 'ev/s')) : '—',
+      connected ? tr('всего за сеанс: ', 'this session: ') + num(s.pen.events) : 'Apple Pencil Pro', !connected) +
+    tile('i-video', tr('Видео', 'Video'), connected && v.on ? (v.outFps || 0) + unit(tr('к/с', 'fps')) : tr('выкл.', 'off'),
+      connected && v.on ? (v.w && v.h ? v.w + '×' + v.h + ', ' : '') + (v.outKbps ? (v.outKbps / 1000).toFixed(1) + tr(' Мбит/с', ' Mbit/s') : tr('запуск…', 'starting…'))
+                        : tr('нужно для «Зеркала» и «Монитора»', 'needed for “Mirror” and “Monitor”'), !(connected && v.on)));
 
   // готовность
   const check = (cls, ic, title, sub, action) => '<div class="check"><div class="ic ' + cls + '">' + icon(ic) + '</div><div><b>' + title + '</b><span>' + sub + '</span></div><div>' + (action || '') + '</div></div>';
   const appleOk = s.apple === 'running';
   put('checks',
-    check(appleOk ? 'ok' : 'warn', appleOk ? 'i-check' : 'i-cable', 'Кабель: служба Apple Mobile Device',
-      appleOk ? 'Работает — iPad можно подключать кабелем' : s.apple === 'stopped' ? 'Установлена, но остановлена — перезагрузите ПК' : 'Не установлена — без неё кабель не работает (Wi-Fi работает)',
-      appleOk ? '' : '<button class="btn" data-go="link">Как установить</button>') +
-    check(s.wifi.paired ? 'ok' : '', s.wifi.paired ? 'i-check' : 'i-wifi', 'Wi-Fi: привязка iPad',
-      s.wifi.paired ? 'iPad привязан' + (s.wifi.auto ? '' : ', но Wi-Fi выключен в настройках') : 'Не привязан — на iPad нажмите «Подключить ПК по Wi-Fi»',
-      s.wifi.paired ? '' : '<button class="btn" data-go="link">Как привязать</button>') +
-    check(s.vdd.code === 'ok' ? 'ok' : 'warn', s.vdd.code === 'ok' ? 'i-check' : 'i-monitor', 'Режим «Монитор»: драйвер Parsec VDD',
-      'Драйвер ' + esc(s.vdd.text), s.vdd.code === 'ok' ? '' : '<button class="btn" data-go="display">Подробнее</button>') +
-    check(s.autostart ? 'ok' : '', s.autostart ? 'i-check' : 'i-power', 'Запуск вместе с Windows',
-      s.autostart ? 'Включён — ComboPad будет ждать iPad сразу после входа' : 'Выключен', '<label class="sw"><input type="checkbox" data-autostart ' + (s.autostart ? 'checked' : '') + '><i></i></label>'));
+    check(appleOk ? 'ok' : 'warn', appleOk ? 'i-check' : 'i-cable', tr('Кабель: служба Apple Mobile Device', 'Cable: Apple Mobile Device service'),
+      appleOk ? tr('Работает — iPad можно подключать кабелем', 'Running: the iPad can connect with a cable')
+        : s.apple === 'stopped' ? tr('Установлена, но остановлена — перезагрузите ПК', 'Installed but stopped: restart the PC')
+        : tr('Не установлена — без неё кабель не работает (Wi-Fi работает)', 'Not installed: the cable does not work without it (Wi-Fi does)'),
+      appleOk ? '' : '<button class="btn" data-go="link">' + tr('Как установить', 'How to install') + '</button>') +
+    check(s.wifi.paired ? 'ok' : '', s.wifi.paired ? 'i-check' : 'i-wifi', tr('Wi-Fi: привязка iPad', 'Wi-Fi: iPad pairing'),
+      s.wifi.paired ? tr('iPad привязан', 'iPad paired') + (s.wifi.auto ? '' : tr(', но Wi-Fi выключен в настройках', ', but Wi-Fi is turned off in the settings'))
+        : tr('Не привязан — на iPad нажмите «Подключить ПК по Wi-Fi»', 'Not paired: on the iPad, tap “Connect the PC over Wi-Fi”'),
+      s.wifi.paired ? '' : '<button class="btn" data-go="link">' + tr('Как привязать', 'How to pair') + '</button>') +
+    check(s.vdd.code === 'ok' ? 'ok' : 'warn', s.vdd.code === 'ok' ? 'i-check' : 'i-monitor', tr('Режим «Монитор»: драйвер Parsec VDD', '“Monitor” mode: Parsec VDD driver'),
+      tr('Драйвер ', 'Driver ') + esc(s.vdd.text), s.vdd.code === 'ok' ? '' : '<button class="btn" data-go="display">' + tr('Подробнее', 'Details') + '</button>') +
+    check(s.autostart ? 'ok' : '', s.autostart ? 'i-check' : 'i-power', tr('Запуск вместе с Windows', 'Start with Windows'),
+      s.autostart ? tr('Включён — ComboPad будет ждать iPad сразу после входа', 'On: ComboPad waits for the iPad right after you sign in') : tr('Выключен', 'Off'),
+      '<label class="sw"><input type="checkbox" data-autostart ' + (s.autostart ? 'checked' : '') + '><i></i></label>'));
 
   // перо: карта мониторов
   renderMap(s);
 
   // подключение
-  put('cableKv', '<dt>Служба Apple</dt><dd>' + (appleOk ? '<span style="color:var(--ok)">работает</span>' : s.apple === 'stopped' ? '<span style="color:var(--warn)">остановлена</span>' : '<span style="color:var(--warn)">не установлена</span>') + '</dd>' +
-    '<dt>Сейчас</dt><dd>' + (connected && s.via !== 'wifi' ? 'подключён ' + esc(s.peer) : 'iPad не подключён кабелем') + '</dd>');
-  put('cableActions', appleOk ? '' : '<button class="btn primary" data-open="https://www.apple.com/itunes/download/win64">' + icon('i-down') + 'Скачать iTunes с сайта Apple</button>');
-  put('wifiKv', '<dt>Привязка</dt><dd>' + (s.wifi.paired ? '<span style="color:var(--ok)">iPad привязан</span>' : 'нет') + '</dd>' +
-    (s.wifi.paired && s.wifi.ip ? '<dt>Адрес iPad</dt><dd>' + esc(s.wifi.ip) + '</dd>' : '') +
-    '<dt>Сейчас</dt><dd>' + (connected && s.via === 'wifi' ? 'подключён по Wi-Fi' : 'не по Wi-Fi') + '</dd>');
+  put('cableKv', '<dt>' + tr('Служба Apple', 'Apple service') + '</dt><dd>' +
+    (appleOk ? '<span style="color:var(--ok)">' + tr('работает', 'running') + '</span>'
+      : s.apple === 'stopped' ? '<span style="color:var(--warn)">' + tr('остановлена', 'stopped') + '</span>'
+      : '<span style="color:var(--warn)">' + tr('не установлена', 'not installed') + '</span>') + '</dd>' +
+    '<dt>' + tr('Сейчас', 'Now') + '</dt><dd>' + (connected && s.via !== 'wifi' ? tr('подключён ', 'connected: ') + esc(s.peer) : tr('iPad не подключён кабелем', 'iPad not connected by cable')) + '</dd>');
+  put('cableActions', appleOk ? '' : '<button class="btn primary" data-open="https://www.apple.com/itunes/download/win64">' + icon('i-down') + tr('Скачать iTunes с сайта Apple', 'Download iTunes from Apple') + '</button>');
+  put('wifiKv', '<dt>' + tr('Привязка', 'Pairing') + '</dt><dd>' + (s.wifi.paired ? '<span style="color:var(--ok)">' + tr('iPad привязан', 'iPad paired') + '</span>' : tr('нет', 'none')) + '</dd>' +
+    (s.wifi.paired && s.wifi.ip ? '<dt>' + tr('Адрес iPad', 'iPad address') + '</dt><dd>' + esc(s.wifi.ip) + '</dd>' : '') +
+    '<dt>' + tr('Сейчас', 'Now') + '</dt><dd>' + (connected && s.via === 'wifi' ? tr('подключён по Wi-Fi', 'connected over Wi-Fi') : tr('не по Wi-Fi', 'not over Wi-Fi')) + '</dd>');
   $('#wifiAuto').checked = !!s.wifi.auto;
-  put('wifiActions', s.wifi.paired ? '<button class="btn danger" id="forget">' + icon('i-x') + 'Забыть iPad</button>' : '');
-  const f = $('#forget'); if (f) f.onclick = () => ask('Забыть iPad для Wi-Fi?', 'По кабелю всё продолжит работать. Для Wi-Fi iPad нужно будет привязать заново кодом.', 'Забыть', () => send('forgetPairing'));
+  put('wifiActions', s.wifi.paired ? '<button class="btn danger" id="forget">' + icon('i-x') + tr('Забыть iPad', 'Forget iPad') + '</button>' : '');
+  const f = $('#forget'); if (f) f.onclick = () => ask(tr('Забыть iPad для Wi-Fi?', 'Forget the iPad for Wi-Fi?'),
+    tr('По кабелю всё продолжит работать. Для Wi-Fi iPad нужно будет привязать заново кодом.', 'Everything keeps working over the cable. For Wi-Fi, the iPad will need to be paired again with a code.'),
+    tr('Забыть', 'Forget'), () => send('forgetPairing'));
 
   // второй монитор
   const vddOk = s.vdd.code === 'ok';
   put('vddCard', '<div style="display:flex;gap:16px;align-items:flex-start"><div class="big-ic" style="margin:0;' + (vddOk ? 'background:var(--ok-soft);color:var(--ok)' : 'background:var(--warn-soft);color:var(--warn)') + '">' + icon(vddOk ? 'i-check' : 'i-monitor') + '</div><div style="flex:1">' +
-    '<h2>Драйвер Parsec VDD: ' + esc(s.vdd.text) + '</h2>' +
-    (vddOk ? '<div class="sub">Всё готово. На iPad выберите режим «Монитор» — Windows добавит экран с разрешением iPad.</div>' +
+    '<h2>' + tr('Драйвер Parsec VDD: ', 'Parsec VDD driver: ') + esc(s.vdd.text) + '</h2>' +
+    (vddOk ? '<div class="sub">' + tr('Всё готово. На iPad выберите режим «Монитор» — Windows добавит экран с разрешением iPad.', 'All set. Choose “Monitor” mode on the iPad, and Windows adds a screen with the iPad resolution.') + '</div>' +
       (s.vdisp.state !== 'off' ? '<div class="note">' + icon('i-info') + '<span>' + esc(s.vdisp.text) + '</span></div>' : '')
-    : '<div class="sub">Бесплатный подписанный драйвер виртуального монитора. Нужен только для режима «Монитор» — «Планшет» и «Зеркало» работают без него.</div>' +
-      '<ol class="steps" style="margin-top:12px"><li><span>Скачайте <b>parsec-vdd-0.41.0.0.exe</b> со страницы проекта (раздел Releases).</span></li><li><span>Запустите и разрешите установку (нужны права администратора).</span></li><li><span>Перезапустите ComboPad — строка вверху станет зелёной.</span></li></ol>' +
-      '<div class="actions"><button class="btn primary" data-open="https://github.com/nomi-san/parsec-vdd/releases/tag/v0.41">' + icon('i-ext') + 'Открыть страницу драйвера</button></div>') +
+    : '<div class="sub">' + tr('Бесплатный подписанный драйвер виртуального монитора. Нужен только для режима «Монитор» — «Планшет» и «Зеркало» работают без него.', 'A free, signed virtual monitor driver. Only needed for “Monitor” mode: “Tablet” and “Mirror” work without it.') + '</div>' +
+      '<ol class="steps" style="margin-top:12px">' +
+        '<li><span>' + tr('Скачайте <b>parsec-vdd-0.41.0.0.exe</b> со страницы проекта (раздел Releases).', 'Download <b>parsec-vdd-0.41.0.0.exe</b> from the project page (Releases section).') + '</span></li>' +
+        '<li><span>' + tr('Запустите и разрешите установку (нужны права администратора).', 'Run it and allow the installation (administrator rights needed).') + '</span></li>' +
+        '<li><span>' + tr('Перезапустите ComboPad — строка вверху станет зелёной.', 'Restart ComboPad: the line at the top turns green.') + '</span></li></ol>' +
+      '<div class="actions"><button class="btn primary" data-open="https://github.com/nomi-san/parsec-vdd/releases/tag/v0.41">' + icon('i-ext') + tr('Открыть страницу драйвера', 'Open the driver page') + '</button></div>') +
     '</div></div>');
 
   // программа
   $('#autostart').checked = !!s.autostart;
   $('#autoUpdate').checked = s.autoUpdate !== false;
   applyTheme(s.theme);
+  $$('#lang button').forEach((b) => b.classList.toggle('on', b.dataset.v === (s.langSetting || 'system')));
   const u = s.update || {};
   $('#updateBar').classList.toggle('on', !!u.available);
   if (u.available) {
-    $('#updateTitle').textContent = 'Доступна ComboPad ' + u.version;
-    $('#updateSub').textContent = u.busy ? u.busy : 'Обновление скачается и установится само, настройки сохранятся';
+    $('#updateTitle').textContent = tr('Доступна ComboPad ' + u.version, 'ComboPad ' + u.version + ' is available');
+    $('#updateSub').textContent = u.busy ? u.busy : tr('Обновление скачается и установится само, настройки сохранятся', 'The update downloads and installs by itself; your settings are kept');
     $('#updateBtn').disabled = !!u.busy;
   }
-  $('#updState').textContent = u.checking ? 'Проверяю обновления…' : u.available ? 'Доступна версия ' + u.version : u.error ? 'Не удалось проверить обновления: ' + u.error : u.checked ? 'Установлена последняя версия' : 'iPad Pro и Apple Pencil Pro как графический планшет и второй монитор';
+  $('#updState').textContent = u.checking ? tr('Проверяю обновления…', 'Checking for updates…')
+    : u.available ? tr('Доступна версия ', 'Version available: ') + u.version
+    : u.error ? tr('Не удалось проверить обновления: ', 'Could not check for updates: ') + u.error
+    : u.checked ? tr('Установлена последняя версия', 'You have the latest version')
+    : tr('iPad Pro и Apple Pencil Pro как графический планшет и второй монитор', 'iPad Pro and Apple Pencil Pro as a drawing tablet and second monitor');
   $('#checkUpd').disabled = !!u.checking || !!u.busy;
   $('#checkUpd').classList.toggle('primary', !!u.available);
-  $('#checkUpd').innerHTML = u.available ? icon('i-down') + (u.busy ? esc(u.busy) : 'Обновить до ' + esc(u.version)) : icon('i-refresh') + 'Проверить обновления';
+  $('#checkUpd').innerHTML = u.available ? icon('i-down') + (u.busy ? esc(u.busy) : tr('Обновить до ', 'Update to ') + esc(u.version)) : icon('i-refresh') + tr('Проверить обновления', 'Check for updates');
 }
 
 function shortState(s) {
-  return { noService: 'нет службы Apple', pairing: 'привязка по коду', connecting: 'подключение…', starting: 'запуск…' }[s.link] || 'iPad не найден';
+  return { noService: tr('нет службы Apple', 'no Apple service'), pairing: tr('привязка по коду', 'pairing with a code'), connecting: tr('подключение…', 'connecting…'), starting: tr('запуск…', 'starting…') }[s.link] || tr('iPad не найден', 'iPad not found');
 }
-function vdispShort(s) { return s.vdisp.state === 'ready' && s.vdisp.w ? 'второй экран ' + s.vdisp.w + '×' + s.vdisp.h : s.vdisp.state === 'error' ? 'ошибка монитора' : 'монитор подключается…'; }
-function monName(m, i) { return m.ipad ? 'iPad (второй монитор)' : (m.name || 'Монитор ' + (i + 1)); }
+function vdispShort(s) {
+  return s.vdisp.state === 'ready' && s.vdisp.w ? tr('второй экран ', 'second screen ') + s.vdisp.w + '×' + s.vdisp.h
+    : s.vdisp.state === 'error' ? tr('ошибка монитора', 'monitor error') : tr('монитор подключается…', 'monitor connecting…');
+}
+function monName(m, i) { return m.ipad ? tr('iPad (второй монитор)', 'iPad (second monitor)') : (m.name || tr('Монитор ', 'Monitor ') + (i + 1)); }
 function targetShort(s) {
-  if (s.vdisp && s.vdisp.state === 'ready' && s.mode === 'monitor') return 'монитор iPad';
-  if (s.target === '*') return 'все мониторы';
+  if (s.vdisp && s.vdisp.state === 'ready' && s.mode === 'monitor') return tr('монитор iPad', 'iPad monitor');
+  if (s.target === '*') return tr('все мониторы', 'all monitors');
   const i = s.monitors.findIndex((m) => m.device === s.effective);
-  return i >= 0 ? 'монитор ' + (i + 1) : 'основной монитор';
+  return i >= 0 ? tr('монитор ', 'monitor ') + (i + 1) : tr('основной монитор', 'primary monitor');
 }
 
 function renderMap(s) {
   const all = s.target === '*';
   $$('#penScope button').forEach((b) => b.classList.toggle('on', b.dataset.v === (all ? 'all' : 'one')));
   const i = s.monitors.findIndex((m) => m.device === s.effective);
-  $('#penTargetText').textContent = all ? 'Перо работает на всех мониторах сразу (область растянута)' :
-    i >= 0 ? 'Сейчас: ' + monName(s.monitors[i], i) + ', ' + s.monitors[i].w + '×' + s.monitors[i].h : 'Основной монитор';
+  $('#penTargetText').textContent = all ? tr('Перо работает на всех мониторах сразу (область растянута)', 'The pen works on all monitors at once (the area is stretched)') :
+    i >= 0 ? tr('Сейчас: ', 'Now: ') + monName(s.monitors[i], i) + ', ' + s.monitors[i].w + '×' + s.monitors[i].h : tr('Основной монитор', 'Primary monitor');
   const ms = s.monitors;
-  const key = JSON.stringify([ms, s.effective, all]);
+  const key = JSON.stringify([ms, s.effective, all, LANG]);
   if (cache.map !== key && $('#map').clientWidth > 0) {
     cache.map = key;
     const box = $('#map'); box.classList.toggle('all', all);
@@ -670,14 +808,14 @@ function renderMap(s) {
         return '<div class="mon' + (m.device === s.effective && !all ? ' sel' : '') + (m.ipad ? ' ipad' : '') + '" data-dev="' + esc(m.device) + '" style="left:' + (ox + (m.x - x0) * k + 3) + 'px;top:' + (oy + (m.y - y0) * k + 3) + 'px;width:' + (w - 6) + 'px;height:' + (h - 6) + 'px" title="' + esc(monName(m, n)) + '">' +
           '<svg class="pen"><use href="#i-pen"/></svg><div class="n">' + (n + 1) + '</div>' +
           (h > 60 ? '<div class="nm">' + esc(monName(m, n)) + '</div>' : '') +
-          (h > 80 ? '<div class="r">' + m.w + '×' + m.h + (m.primary ? ' · основной' : '') + '</div>' : '') + '</div>';
+          (h > 80 ? '<div class="r">' + m.w + '×' + m.h + (m.primary ? tr(' · основной', ' · primary') : '') + '</div>' : '') + '</div>';
       }).join('');
       box.querySelectorAll('.mon').forEach((el) => el.addEventListener('click', () => send('setTarget', { value: el.dataset.dev })));
     }
   }
   let note = '';
-  if (s.vdisp && s.vdisp.state === 'ready' && s.mode === 'monitor') note = '<div class="note">' + icon('i-info') + '<span>Сейчас iPad работает вторым монитором — перо рисует на нём, выбор здесь вернётся после выхода из режима «Монитор».</span></div>';
-  else if (all) note = '<div class="note warn">' + icon('i-alert') + '<span>На всех мониторах пропорции картинки не совпадают с iPad — удобнее выбрать один монитор.</span></div>';
+  if (s.vdisp && s.vdisp.state === 'ready' && s.mode === 'monitor') note = '<div class="note">' + icon('i-info') + '<span>' + tr('Сейчас iPad работает вторым монитором — перо рисует на нём, выбор здесь вернётся после выхода из режима «Монитор».', 'The iPad is working as a second monitor now, and the pen draws on it. The choice here comes back after you leave “Monitor” mode.') + '</span></div>';
+  else if (all) note = '<div class="note warn">' + icon('i-alert') + '<span>' + tr('На всех мониторах пропорции картинки не совпадают с iPad — удобнее выбрать один монитор.', 'Across all monitors the proportions do not match the iPad, so one monitor is more convenient.') + '</span></div>';
   put('penNote', note);
 }
 $$('#penScope button').forEach((b) => b.addEventListener('click', () => {
@@ -693,11 +831,13 @@ $('#autostart').addEventListener('change', (e) => send('setAutostart', { on: e.t
 $('#autoUpdate').addEventListener('change', (e) => send('setAutoUpdate', { on: e.target.checked }));
 document.addEventListener('change', (e) => { if (e.target.matches('[data-autostart]')) send('setAutostart', { on: e.target.checked }); });
 $('#openLog').onclick = () => send('openLog');
-$('#quit').onclick = () => ask('Выйти из ComboPad?', 'Перо и второй монитор перестанут работать, пока вы снова не запустите ComboPad.', 'Выйти', () => send('quit'));
+$('#quit').onclick = () => ask(tr('Выйти из ComboPad?', 'Quit ComboPad?'),
+  tr('Перо и второй монитор перестанут работать, пока вы снова не запустите ComboPad.', 'The pen and the second monitor stop working until you start ComboPad again.'),
+  tr('Выйти', 'Quit'), () => send('quit'));
 $('#checkUpd').onclick = () => send(S && S.update && S.update.available ? 'installUpdate' : 'checkUpdate');
 $('#updateBtn').onclick = () => send('installUpdate');
 $('#videoTestBtn').onclick = () => {
-  const b = $('#videoTestBtn'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Проверяю…';
+  const b = $('#videoTestBtn'); b.disabled = true; b.innerHTML = '<span class="spin"></span>' + tr('Проверяю…', 'Checking…');
   $('#videoReport').classList.add('hidden'); send('videoTest');
 };
 
@@ -718,10 +858,10 @@ function showPair(p) {
   pair = p;
   const digits = String(p.code).replace(/\D/g, '');
   $('#pairCode').innerHTML = digits.split('').map((d, i) => (i === 3 ? '<span class="gap"></span>' : '') + '<span>' + d + '</span>').join('');
-  $('#pairWho').textContent = '«' + (p.name || 'iPad') + '» просит доступ к этому компьютеру по Wi-Fi';
+  $('#pairWho').textContent = tr('«' + (p.name || 'iPad') + '» просит доступ к этому компьютеру по Wi-Fi', '“' + (p.name || 'iPad') + '” asks for access to this computer over Wi-Fi');
   $('#pairWarn').classList.toggle('hidden', !p.replaces);
   $('#pairYes').disabled = false; $('#pairNo').disabled = false;
-  $('#pairYes').innerHTML = icon('i-check') + 'Код совпадает';
+  $('#pairYes').innerHTML = icon('i-check') + tr('Код совпадает', 'The code matches');
   $('#pairModal').classList.add('on');
   const t0 = Date.now(), total = (p.seconds || 120) * 1000;
   clearInterval(pairTick);
@@ -730,20 +870,20 @@ function showPair(p) {
 function hidePair() { pair = null; clearInterval(pairTick); $('#pairModal').classList.remove('on'); }
 $('#pairYes').onclick = () => {
   send('pairAnswer', { yes: true });
-  $('#pairYes').disabled = true; $('#pairNo').disabled = true; $('#pairYes').innerHTML = '<span class="spin"></span>Ждём подтверждения на iPad';
+  $('#pairYes').disabled = true; $('#pairNo').disabled = true; $('#pairYes').innerHTML = '<span class="spin"></span>' + tr('Ждём подтверждения на iPad', 'Waiting for confirmation on the iPad');
 };
 $('#pairNo').onclick = () => { send('pairAnswer', { yes: false }); hidePair(); };
 
 // ---------- сообщения от ComboPad ----------
 function onMessage(m) {
   if (!m || typeof m !== 'object') return;
-  if (m.type === 'state') { S = m; render(); }
+  if (m.type === 'state') { S = m; if (m.lang && m.lang !== LANG) applyLang(m.lang); else render(); }
   else if (m.type === 'pair') showPair(m);
   else if (m.type === 'pairClose') hidePair();
   else if (m.type === 'toast') toast(m.text);
   else if (m.type === 'go') go(m.page);
   else if (m.type === 'videoTest') {
-    const b = $('#videoTestBtn'); b.disabled = false; b.innerHTML = icon('i-play') + 'Проверить видео';
+    const b = $('#videoTestBtn'); b.disabled = false; b.innerHTML = icon('i-play') + tr('Проверить видео', 'Check video');
     const r = $('#videoReport'); r.textContent = m.report; r.classList.remove('hidden');
   }
 }
@@ -764,36 +904,40 @@ if (host) send('ready');
 function demoCommand(m) {
   if (m.cmd === 'setTarget') { S.target = m.value; if (m.value !== '*') S.effective = m.value; render(); }
   else if (m.cmd === 'setWifiAuto') { S.wifi.auto = m.on; render(); }
-  else if (m.cmd === 'setAutostart') { S.autostart = m.on; render(); toast(m.on ? 'ComboPad будет запускаться вместе с Windows' : 'Автозапуск выключен'); }
-  else if (m.cmd === 'forgetPairing') { S.wifi.paired = false; render(); toast('Привязка iPad удалена'); }
-  else if (m.cmd === 'videoTest') setTimeout(() => onMessage({ type: 'videoTest', report: 'Монитор: \\\\.\\DISPLAY1, 2560×1440\nЗахват: DXGI Desktop Duplication, 1,9 мс/кадр\nСжатие: аппаратное H.264 (NVIDIA), 3,1 мс/кадр\nИтог: 120 кадров за 2,0 с — видео будет работать плавно' }), 1500);
-  else if (m.cmd === 'pairAnswer') { setTimeout(() => { hidePair(); S.wifi.paired = true; S.link = 'connected'; S.via = 'wifi'; render(); toast('iPad привязан по Wi-Fi'); }, 1200); }
-  else if (m.cmd === 'checkUpdate') { S.update = { checking: true }; render(); setTimeout(() => { S.update = { checked: true, available: true, version: '1.3.0' }; render(); }, 900); }
+  else if (m.cmd === 'setAutostart') { S.autostart = m.on; render(); toast(m.on ? tr('ComboPad будет запускаться вместе с Windows', 'ComboPad will start with Windows') : tr('Автозапуск выключен', 'Start with Windows is off')); }
+  else if (m.cmd === 'forgetPairing') { S.wifi.paired = false; render(); toast(tr('Привязка iPad удалена', 'The iPad pairing was removed')); }
+  else if (m.cmd === 'videoTest') setTimeout(() => onMessage({ type: 'videoTest', report: tr(
+    'Захват экрана: Desktop Duplication — работает, новых картинок: 118\nРазмер: 2560x1440 -> 2560x1440\nКодировщик: NVIDIA H.264 Encoder MFT (видеокарта)\nИтог: до ~240 к/с при таком размере',
+    'Screen capture: Desktop Duplication — working, new images: 118\nSize: 2560x1440 -> 2560x1440\nEncoder: NVIDIA H.264 Encoder MFT (graphics card)\nResult: up to ~240 fps at this size') }), 1500);
+  else if (m.cmd === 'pairAnswer') { setTimeout(() => { hidePair(); S.wifi.paired = true; S.link = 'connected'; S.via = 'wifi'; render(); toast(tr('iPad привязан по Wi-Fi', 'iPad paired over Wi-Fi')); }, 1200); }
+  else if (m.cmd === 'checkUpdate') { S.update = { checking: true }; render(); setTimeout(() => { S.update = { checked: true, available: true, version: '1.4.0' }; render(); }, 900); }
   else if (m.cmd === 'theme') S.theme = m.value;
+  else if (m.cmd === 'lang') { S.langSetting = m.value; S.lang = m.value === 'system' ? (/^ru/i.test(navigator.language) ? 'ru' : 'en') : m.value; onMessage(Object.assign({}, S)); }
 }
 if (!host) {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('l')) applyLang(h.get('l'));
   const base = () => ({
-    type: 'state', version: '1.2.0', link: 'connected', statusText: 'подключено: iPad Pro', peer: 'iPad Pro', via: 'cable', since: 754, mode: 'mirror',
+    type: 'state', version: '1.4.0', lang: LANG, langSetting: LANG, link: 'connected', statusText: tr('Подключено: iPad Pro', 'Connected: iPad Pro'), peer: 'iPad Pro', via: 'cable', since: 754, mode: 'mirror',
     video: { on: true, w: 2752, h: 2064, outFps: 60, outKbps: 24800 }, vdisp: { state: 'off', text: '' }, pen: { events: 182400, perSec: 240 }, app: 'krita.exe',
     monitors: [{ device: '\\\\.\\DISPLAY1', name: 'DELL U2720Q', w: 3840, h: 2160, x: 0, y: 0, primary: true }, { device: '\\\\.\\DISPLAY2', name: 'LG 24MK600', w: 1920, h: 1080, x: 3840, y: 540, primary: false }],
-    target: '', effective: '\\\\.\\DISPLAY1', wifi: { auto: true, paired: true, ip: '192.168.1.50' }, autostart: true, apple: 'running', vdd: { code: 'ok', text: 'установлен и работает' },
+    target: '', effective: '\\\\.\\DISPLAY1', wifi: { auto: true, paired: true, ip: '192.168.1.50' }, autostart: true, apple: 'running', vdd: { code: 'ok', text: tr('установлен и работает', 'installed and working') },
     theme: 'system', update: {}
   });
   const scen = {
-    conn: ['Подключено', () => base()],
-    wait: ['Ждём iPad', () => Object.assign(base(), { link: 'waiting', statusText: 'iPad не найден: подключите кабель или откройте ComboPad на iPad в той же сети Wi-Fi', mode: '', video: {}, apple: 'missing', vdd: { code: 'missing', text: 'не установлен' }, wifi: { auto: true, paired: false }, autostart: false })],
-    mon: ['Монитор', () => Object.assign(base(), { via: 'wifi', mode: 'monitor', vdisp: { state: 'ready', text: 'Второй монитор: iPad, 2752×2064', w: 2752, h: 2064 }, monitors: base().monitors.concat([{ device: '\\\\.\\DISPLAY3', name: 'iPad', w: 2752, h: 2064, x: -2752, y: 0, ipad: true }]), effective: '\\\\.\\DISPLAY3' })],
-    code: ['Код', () => { setTimeout(() => showPair({ code: '482917', name: 'iPad Pro (M5)', replaces: true, seconds: 120 }), 50); return Object.assign(base(), { link: 'pairing', statusText: 'привязка iPad по Wi-Fi: сравните код на ПК и на iPad' }); }],
-    upd: ['Обновление', () => Object.assign(base(), { update: { available: true, version: '1.3.0', checked: true } })],
+    conn: [tr('Подключено', 'Connected'), () => base()],
+    wait: [tr('Ждём iPad', 'Waiting'), () => Object.assign(base(), { link: 'waiting', statusText: tr('iPad не найден: подключите кабель или откройте ComboPad на iPad в той же сети Wi-Fi', 'iPad not found: connect the cable or open ComboPad on the iPad on the same Wi-Fi network'), mode: '', video: {}, apple: 'missing', vdd: { code: 'missing', text: tr('не установлен', 'not installed') }, wifi: { auto: true, paired: false }, autostart: false })],
+    mon: [tr('Монитор', 'Monitor'), () => Object.assign(base(), { via: 'wifi', mode: 'monitor', vdisp: { state: 'ready', text: tr('Второй монитор: iPad, 2752×2064', 'Second monitor: iPad, 2752×2064'), w: 2752, h: 2064 }, monitors: base().monitors.concat([{ device: '\\\\.\\DISPLAY3', name: 'iPad', w: 2752, h: 2064, x: -2752, y: 0, ipad: true }]), effective: '\\\\.\\DISPLAY3' })],
+    code: [tr('Код', 'Code'), () => { setTimeout(() => showPair({ code: '482917', name: 'iPad Pro (M5)', replaces: true, seconds: 120 }), 50); return Object.assign(base(), { link: 'pairing', statusText: tr('Привязка iPad по Wi-Fi: сравните код на ПК и на iPad', 'Pairing the iPad over Wi-Fi: compare the code on the PC and on the iPad') }); }],
+    upd: [tr('Обновление', 'Update'), () => Object.assign(base(), { update: { available: true, version: '1.4.0', checked: true } })],
   };
   const d = $('#demo');
-  d.innerHTML = Object.keys(scen).map((k) => '<button data-s="' + k + '">' + scen[k][0] + '</button>').join('') + '<button data-t="1">Тема</button>';
+  d.innerHTML = Object.keys(scen).map((k) => '<button data-s="' + k + '">' + scen[k][0] + '</button>').join('') + '<button data-t="1">' + tr('Тема', 'Theme') + '</button>';
   d.querySelectorAll('button').forEach((b) => b.onclick = () => {
     if (b.dataset.t) { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; S.theme = t; applyTheme(t); return; }
     hidePair(); S = scen[b.dataset.s][1](); for (const k in cache) delete cache[k]; render();
   });
-  // #s=wait&t=dark&p=pen — для снимков экрана без кнопок
-  const h = new URLSearchParams(location.hash.slice(1));
+  // #s=wait&t=dark&p=pen&l=en — для снимков экрана без кнопок
   S = (scen[h.get('s')] || scen.conn)[1]();
   if (h.get('t')) S.theme = h.get('t');
   if (h.get('p')) go(h.get('p'));

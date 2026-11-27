@@ -42,7 +42,7 @@ const uninstallKeyBase = `Software\Microsoft\Windows\CurrentVersion\Uninstall\Co
 var lang = ""
 
 var enText = map[string]string{
-	"Установка ComboPad":                           "ComboPad setup",
+	"Установка ComboPad":                       "ComboPad setup",
 	"Не указана папка установки":               "Install folder is not set",
 	"Нет доступа к папке %s — выберите другую": "No access to %s — choose another folder",
 	"Папка: ": "Folder: ",
@@ -50,8 +50,8 @@ var enText = map[string]string{
 	"Запущенная ComboPad закрыта":       "The running ComboPad was closed",
 	"ComboPad не была запущена":         "ComboPad was not running",
 	"Обновить ComboPad не удалось:\n\n": "Could not update ComboPad:\n\n",
-	"Распаковываю программу":        "Unpacking the program",
-	"Программа на месте":            "Program is in place",
+	"Распаковываю программу":            "Unpacking the program",
+	"Программа на месте":                "Program is in place",
 	"Файлы прежней версии заняты другой программой (%v). Закройте её (или подождите, пока антивирус закончит проверку) и запустите установку снова — ничего не изменено": "Files of the previous version are in use by another program (%v). Close it (or wait for the antivirus scan to finish) and run the installer again — nothing was changed",
 	"Прежняя версия %s сохранена для отката": "Previous version %s kept for rollback",
 	"Создаю ярлыки":                          "Creating shortcuts",
@@ -69,13 +69,14 @@ var enText = map[string]string{
 	"Убираю лишнее":                          "Cleaning up",
 	"Лишнего нет":                            "Nothing to clean",
 	"Удалено старых файлов: %d":              "Old files removed: %d",
-	"Куда установить ComboPad":                   "Where to install ComboPad",
+	"Куда установить ComboPad":               "Where to install ComboPad",
 	"Удалить ComboPad?\n\nБудут удалены программа, ярлыки, автозапуск и запись в «Установленных приложениях».": "Uninstall ComboPad?\n\nThe program, shortcuts, autostart and the “Installed apps” entry will be removed.",
-	"Удалить ещё настройки и привязку iPad?\n\n%s\n\nНет — останутся на случай повторной установки.": "Also delete settings and the iPad pairing?\n\n%s\n\nNo — they stay in case you reinstall.",
-	"ComboPad удалена.":                    "ComboPad has been uninstalled.",
-	"Удаление ComboPad":                    "Uninstall ComboPad",
-	"Не удалось установить ComboPad:\n\n":  "Could not install ComboPad:\n\n",
-	"Установить ComboPad %s в папку\n%s ?": "Install ComboPad %s to\n%s ?",
+	"Удалить ещё настройки и привязку iPad?\n\n%s\n\nНет — останутся на случай повторной установки.":           "Also delete settings and the iPad pairing?\n\n%s\n\nNo — they stay in case you reinstall.",
+	"ComboPad удалена.":                                      "ComboPad has been uninstalled.",
+	"Удаление ComboPad":                                      "Uninstall ComboPad",
+	"Не удалось установить ComboPad:\n\n":                    "Could not install ComboPad:\n\n",
+	"Установить ComboPad %s в папку\n%s ?":                   "Install ComboPad %s to\n%s ?",
+	"ComboPad — iPad и Apple Pencil как графический планшет": "ComboPad — iPad and Apple Pencil as a drawing tablet",
 }
 
 func T(s string) string {
@@ -204,7 +205,36 @@ func autostartOn(dir string) bool {
 }
 
 // Язык окна установщика при обновлении: ComboPad пока только на русском, язык не запоминается.
-func previousLang(string) string { return "" }
+// Настройки ComboPad (её язык, монитор, тема) — HKCU\Software\ComboPad.
+const settingsKey = `Software\ComboPad`
+
+// previousLang — язык, выбранный в ComboPad («ru» / «en»); "" — «как в Windows» или ComboPad ещё не было.
+func previousLang(string) string {
+	if sandbox() != "" {
+		return ""
+	}
+	if v, _, err := regGet(settingsKey, "Language"); err == nil && (v == "ru" || v == "en") {
+		return v
+	}
+	return ""
+}
+
+// applyLanguage — язык, выбранный в окне установщика, становится языком ComboPad.
+// Если ComboPad и так будет на этом языке (её настройка или «как в Windows»), ничего не меняем.
+// true — настройка записана.
+func applyLanguage(l string) bool {
+	if (l != "ru" && l != "en") || sandbox() != "" {
+		return false
+	}
+	prev := previousLang("")
+	if prev == l || (prev == "" && systemLanguage() == l) {
+		return false
+	}
+	if err := regCreate(settingsKey); err != nil {
+		return false
+	}
+	return regSet(settingsKey, "Language", l) == nil
+}
 
 func applyAutostart(dir string, c choices) error {
 	if sb := sandbox(); sb != "" {
@@ -424,6 +454,9 @@ func doInstall(self, dir string, c choices, step func(id, state, text string)) (
 		}
 	}
 
+	if applyLanguage(c.Lang) {
+		logLine("Язык ComboPad: %s", c.Lang)
+	}
 	step("sys", "run", T("Запуск вместе с Windows"))
 	if err := applyAutostart(dir, c); err != nil {
 		logLine("Автозапуск: %v", err)

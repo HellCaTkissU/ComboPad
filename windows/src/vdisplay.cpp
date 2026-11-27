@@ -13,6 +13,7 @@
 #include <cwctype>
 #include <iterator>
 
+#include "lang.h"
 #include "log.h"
 
 namespace {
@@ -401,13 +402,13 @@ void VirtualDisplay::refreshRect() {
 
 std::string VirtualDisplay::driverStatusText() {
     switch (queryDriver()) {
-        case DriverStatus::Ok: return "установлен и работает";
-        case DriverStatus::NotInstalled: return "не установлен";
-        case DriverStatus::Disabled: return "отключён в диспетчере устройств";
-        case DriverStatus::RestartRequired: return "установлен, нужна перезагрузка ПК";
-        case DriverStatus::Problem: return "установлен, но работает с ошибкой";
+        case DriverStatus::Ok: return tr("установлен и работает", "installed and working");
+        case DriverStatus::NotInstalled: return tr("не установлен", "not installed");
+        case DriverStatus::Disabled: return tr("отключён в диспетчере устройств", "disabled in Device Manager");
+        case DriverStatus::RestartRequired: return tr("установлен, нужна перезагрузка ПК", "installed, restart the PC");
+        case DriverStatus::Problem: return tr("установлен, но работает с ошибкой", "installed, but not working properly");
     }
-    return "неизвестно";
+    return tr("неизвестно", "unknown");
 }
 
 const char* VirtualDisplay::driverStatusCode() {

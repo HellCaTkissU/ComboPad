@@ -11,6 +11,7 @@
 #include "convert.h"
 #include "cursor.h"
 #include "encoder.h"
+#include "lang.h"
 #include "log.h"
 
 namespace {
@@ -286,12 +287,15 @@ std::string runVideoSelfTest(const VideoTarget& target, int maxWidth, int maxHei
     const int srcH = target.rc.bottom - target.rc.top;
     if (srcW < 16 || srcH < 16) {
         CoUninitialize();
-        return "Монитор не найден";
+        return tr("Монитор не найден", "Monitor not found");
     }
     ScreenCapture capture;
     std::string err, captureProblem;
     bool captureOk = !target.device.empty() && capture.open(target.device, target.rc, true, err);
-    if (!captureOk) captureProblem = target.device.empty() ? "выбраны «Все мониторы» — выберите один" : err;
+    if (!captureOk)
+        captureProblem = target.device.empty() ? tr("выбраны «Все мониторы» — выберите один",
+                                                    "“All monitors” is selected — choose one")
+                                               : lang::fromRu(err);
     int outW = 0, outH = 0;
     fitSize(srcW, srcH, maxWidth, maxHeight, outW, outH);
 
@@ -325,7 +329,7 @@ std::string runVideoSelfTest(const VideoTarget& target, int maxWidth, int maxHei
     ec.bitrateKbps = 20000;
     if (!encoder.open(ec, err)) {
         CoUninitialize();
-        return "Видеокодировщик не работает: " + err;
+        return tr("Видеокодировщик не работает: ", "The video encoder does not work: ") + lang::fromRu(err);
     }
 
     FILE* f = nullptr;
@@ -342,11 +346,12 @@ std::string runVideoSelfTest(const VideoTarget& target, int maxWidth, int maxHei
         if (captureOk) r = capture.next(i == 0 ? 500 : 16);
         if (captureOk && r != ScreenCapture::Result::Frame && r != ScreenCapture::Result::NoChange) {
             captureOk = false;
-            captureProblem = "кадр с экрана не получен (подробности — в журнале)";
+            captureProblem = tr("кадр с экрана не получен (подробности — в журнале)",
+                                "no frame from the screen (details in the log)");
         }
         if (captureOk && r == ScreenCapture::Result::NoChange && !haveImage && i > 5) {
             captureOk = false;
-            captureProblem = "экран не отдаёт картинку";
+            captureProblem = tr("экран не отдаёт картинку", "the screen returns no image");
         }
         uint64_t t1 = nowUs();
         if (captureOk && r == ScreenCapture::Result::Frame) {
@@ -380,19 +385,29 @@ std::string runVideoSelfTest(const VideoTarget& target, int maxWidth, int maxHei
     const double encodeMs = tEncode / n / 1000;
     const double totalMs = (tCapture + tConvert + tEncode) / n / 1000;
     if (captureProblem.empty()) {
-        snprintf(line, sizeof line, "Захват экрана: %s — работает, новых картинок: %d\n", capture.method(), captured);
+        snprintf(line, sizeof line,
+                 tr("Захват экрана: %s — работает, новых картинок: %d\n", "Screen capture: %s — working, new images: %d\n"),
+                 lang::fromRu(capture.method()).c_str(), captured);
     } else {
-        snprintf(line, sizeof line, "Захват экрана: НЕ работает — %s.\nКодировщик проверен на тестовой картинке.\n",
+        snprintf(line, sizeof line,
+                 tr("Захват экрана: НЕ работает — %s.\nКодировщик проверен на тестовой картинке.\n",
+                    "Screen capture: NOT working — %s.\nThe encoder was tested on a test pattern.\n"),
                  captureProblem.c_str());
     }
     report = line;
     snprintf(line, sizeof line,
-             "Размер: %dx%d -> %dx%d\nКодировщик: %s (%s)\n"
-             "Закодировано кадров: %d (опорных: %d)\n"
-             "На кадр: захват %.1f мс, перевод цвета %.1f мс, кодирование %.1f мс\n"
-             "Средний размер кадра: %.1f КБ\n"
-             "Итог: до ~%d к/с при таком размере",
-             srcW, srcH, outW, outH, encoder.name().c_str(), encoder.hardware() ? "видеокарта" : "процессор",
+             tr("Размер: %dx%d -> %dx%d\nКодировщик: %s (%s)\n"
+                "Закодировано кадров: %d (опорных: %d)\n"
+                "На кадр: захват %.1f мс, перевод цвета %.1f мс, кодирование %.1f мс\n"
+                "Средний размер кадра: %.1f КБ\n"
+                "Итог: до ~%d к/с при таком размере",
+                "Size: %dx%d -> %dx%d\nEncoder: %s (%s)\n"
+                "Frames encoded: %d (keyframes: %d)\n"
+                "Per frame: capture %.1f ms, color conversion %.1f ms, encoding %.1f ms\n"
+                "Average frame size: %.1f KB\n"
+                "Result: up to ~%d fps at this size"),
+             srcW, srcH, outW, outH, lang::fromRu(encoder.name()).c_str(),
+             encoder.hardware() ? tr("видеокарта", "graphics card") : tr("процессор", "CPU"),
              encodedFrames, keyframes, tCapture / n / 1000, tConvert / n / 1000, encodeMs, totalBytes / 1024.0 / n,
              totalMs > 0 ? static_cast<int>(1000.0 / std::max(totalMs - tCapture / n / 1000, 0.5)) : 0);
     report += line;

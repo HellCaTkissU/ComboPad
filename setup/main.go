@@ -2,9 +2,9 @@
 
 // ComboPad-Setup-<версия>.exe — установщик ComboPad: внутри вся программа (payload.zip).
 //
-//	ComboPad-Setup-1.3.0.exe                       окно установки / обновления (как у Nora)
-//	ComboPad-Setup-1.3.0.exe --yes [папка]         тихо: установить или обновить и запустить
-//	ComboPad-Setup-1.3.0.exe --yes --no-start      … и не запускать
+//	ComboPad-Setup-1.4.0.exe                       окно установки / обновления (как у Nora)
+//	ComboPad-Setup-1.4.0.exe --yes [папка]         тихо: установить или обновить и запустить
+//	ComboPad-Setup-1.4.0.exe --yes --no-start      … и не запускать
 //	combopad-setup.exe --uninstall [--yes]   удаление (так вызывают «Установленные приложения»)
 //	COMBOPAD_SETUP_SANDBOX=<папка>           песочница: ярлыки, автозапуск и запись «Приложений»
 //	                                     не трогают систему, всё внутри этой папки
@@ -35,7 +35,7 @@ func main() {
 	dir := ""
 	// параметры, с которыми снова запустить ComboPad после обновления изнутри неё (профиль и т. п.)
 	appArgs := ""
-	lang = "ru" // интерфейс — русский по умолчанию; EN — переключателем в окне или --lang en
+	lang = systemLanguage() // как ComboPad: её язык (ниже) или язык Windows; EN/RU — переключателем в окне или --lang
 	for i := 1; i < len(os.Args); i++ {
 		a := os.Args[i]
 		switch strings.ToLower(a) {
@@ -81,7 +81,7 @@ func main() {
 	}
 	if !langSet {
 		if l := previousLang(dir); l != "" {
-			lang = l // окно обновления — на языке уже установленной ComboPad
+			lang = l // язык, выбранный в ComboPad
 		}
 	}
 	var code int

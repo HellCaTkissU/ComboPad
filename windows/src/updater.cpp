@@ -8,6 +8,7 @@
 
 #include "crypto.h"
 #include "json.h"
+#include "lang.h"
 #include "log.h"
 
 namespace updater {
@@ -25,7 +26,7 @@ struct Handle {
 };
 
 std::string lastError(const char* what) {
-    return std::string(what) + " (код " + std::to_string(GetLastError()) + ")";
+    return std::string(what) + tr(" (код ", " (code ") + std::to_string(GetLastError()) + ")";
 }
 
 // GET по HTTPS (с переходами по редиректам). Тело — в sink частями; total — размер, если известен.
@@ -43,40 +44,41 @@ bool get(const std::string& url, const char* accept,
     uc.lpszExtraInfo = extra;
     uc.dwExtraInfoLength = 2048;
     if (!WinHttpCrackUrl(wurl.c_str(), 0, 0, &uc) || uc.nScheme != INTERNET_SCHEME_HTTPS) {
-        err = "неверный адрес";
+        err = tr("неверный адрес", "invalid address");
         return false;
     }
     Handle session(WinHttpOpen(L"ComboPad-Updater", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                                WINHTTP_NO_PROXY_BYPASS, 0));
     if (!session.h) {
-        err = lastError("нет доступа к сети");
+        err = lastError(tr("нет доступа к сети", "no network access"));
         return false;
     }
     WinHttpSetTimeouts(session.h, 10000, 10000, 15000, 30000);
     Handle conn(WinHttpConnect(session.h, host, uc.nPort, 0));
     if (!conn.h) {
-        err = lastError("нет соединения");
+        err = lastError(tr("нет соединения", "no connection"));
         return false;
     }
     const std::wstring object = std::wstring(path) + extra;
     Handle req(WinHttpOpenRequest(conn.h, L"GET", object.c_str(), nullptr, WINHTTP_NO_REFERER,
                                   WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE));
     if (!req.h) {
-        err = lastError("ошибка запроса");
+        err = lastError(tr("ошибка запроса", "request failed"));
         return false;
     }
     std::wstring headers = L"Accept: " + logx::fromUtf8(accept) + L"\r\n";
     if (!WinHttpSendRequest(req.h, headers.c_str(), static_cast<DWORD>(-1), WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
         !WinHttpReceiveResponse(req.h, nullptr)) {
-        err = lastError("сервер не отвечает");
+        err = lastError(tr("сервер не отвечает", "the server does not respond"));
         return false;
     }
     DWORD status = 0, size = sizeof status;
     WinHttpQueryHeaders(req.h, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX,
                         &status, &size, WINHTTP_NO_HEADER_INDEX);
     if (status != 200) {
-        err = status == 404 ? "выпусков пока нет" : status == 403 ? "GitHub временно ограничил запросы"
-                                                                   : "ответ сервера " + std::to_string(status);
+        err = status == 404   ? std::string(tr("выпусков пока нет", "no releases yet"))
+              : status == 403 ? std::string(tr("GitHub временно ограничил запросы", "GitHub is temporarily limiting requests"))
+                              : tr("ответ сервера ", "server response ") + std::to_string(status);
         return false;
     }
     uint64_t total = 0;
@@ -90,18 +92,18 @@ bool get(const std::string& url, const char* accept,
     while (true) {
         DWORD got = 0;
         if (!WinHttpReadData(req.h, buf.data(), static_cast<DWORD>(buf.size()), &got)) {
-            err = lastError("загрузка прервалась");
+            err = lastError(tr("загрузка прервалась", "the download was interrupted"));
             return false;
         }
         if (got == 0) break;
         done += got;
         if (!sink(buf.data(), got, done, total)) {
-            err = "загрузка прервана";
+            err = tr("загрузка прервана", "the download was cancelled");
             return false;
         }
     }
     if (total && done != total) {
-        err = "файл скачался не полностью";
+        err = tr("файл скачался не полностью", "the file did not download completely");
         return false;
     }
     return true;
@@ -147,13 +149,13 @@ bool latest(Release& out, std::string& err) {
         return false;
     json::Value v;
     if (!json::parse(body, v)) {
-        err = "непонятный ответ GitHub";
+        err = tr("непонятный ответ GitHub", "unexpected response from GitHub");
         return false;
     }
     std::string tag = v["tag_name"].str();
     if (!tag.empty() && (tag[0] == 'v' || tag[0] == 'V')) tag.erase(0, 1);
     if (tag.empty()) {
-        err = "у выпуска нет номера версии";
+        err = tr("у выпуска нет номера версии", "the release has no version number");
         return false;
     }
     out = Release{};
@@ -173,7 +175,7 @@ bool latest(Release& out, std::string& err) {
 bool downloadSetup(const Release& r, const std::wstring& path, const std::function<void(int)>& progress,
                    std::string& err) {
     if (r.setupUrl.empty() || r.shaUrl.empty()) {
-        err = "в выпуске нет установщика";
+        err = tr("в выпуске нет установщика", "the release has no installer");
         return false;
     }
     std::string shaText;
@@ -184,14 +186,14 @@ bool downloadSetup(const Release& r, const std::wstring& path, const std::functi
         else if (!expected.empty()) break;
     }
     if (expected.size() != 64) {
-        err = "в выпуске нет контрольной суммы";
+        err = tr("в выпуске нет контрольной суммы", "the release has no checksum");
         return false;
     }
 
     const std::wstring tmp = path + L".part";
     HANDLE f = CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (f == INVALID_HANDLE_VALUE) {
-        err = lastError("не удалось создать файл");
+        err = lastError(tr("не удалось создать файл", "could not create the file"));
         return false;
     }
     crypto::Bytes all;
@@ -212,12 +214,12 @@ bool downloadSetup(const Release& r, const std::wstring& path, const std::functi
     }
     if (hex(crypto::sha256(all)) != expected) {
         DeleteFileW(tmp.c_str());
-        err = "контрольная сумма не совпала — файл повреждён";
+        err = tr("контрольная сумма не совпала — файл повреждён", "checksum mismatch — the file is damaged");
         return false;
     }
     if (!MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) {
         DeleteFileW(tmp.c_str());
-        err = lastError("не удалось сохранить установщик");
+        err = lastError(tr("не удалось сохранить установщик", "could not save the installer"));
         return false;
     }
     return true;

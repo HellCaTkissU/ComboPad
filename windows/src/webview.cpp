@@ -7,6 +7,7 @@
 #include <memory>
 #include <vector>
 
+#include "lang.h"
 #include "log.h"
 #include "resource.h"
 
@@ -192,10 +193,10 @@ bool WebView::create(HWND parent, const std::wstring& dataDir, const std::wstrin
     };
 
     HMODULE mod = loadLoader(dataDir);
-    if (!mod) return fail("не удалось загрузить WebView2Loader.dll");
+    if (!mod) return fail(tr("не удалось загрузить WebView2Loader.dll", "could not load WebView2Loader.dll"));
     auto createEnv =
         reinterpret_cast<CreateEnvFn>(GetProcAddress(mod, "CreateCoreWebView2EnvironmentWithOptions"));
-    if (!createEnv) return fail("в WebView2Loader.dll нет нужной функции");
+    if (!createEnv) return fail(tr("в WebView2Loader.dll нет нужной функции", "WebView2Loader.dll lacks a required function"));
 
     g_token = std::make_shared<int>(0);
     std::weak_ptr<int> alive = g_token;
@@ -205,7 +206,7 @@ bool WebView::create(HWND parent, const std::wstring& dataDir, const std::wstrin
         kIidEnvCompleted, [this, alive](HRESULT hr, IUnknown* environment) -> HRESULT {
             if (alive.expired()) return S_OK;
             if (FAILED(hr) || !environment) {
-                if (onReady_) onReady_(false, "движок WebView2 не запустился (" + hrText(hr) + ")");
+                if (onReady_) onReady_(false, tr("движок WebView2 не запустился (", "the WebView2 engine did not start (") + hrText(hr) + ")");
                 return S_OK;
             }
             env_ = environment;
@@ -214,14 +215,14 @@ bool WebView::create(HWND parent, const std::wstring& dataDir, const std::wstrin
                 kIidCtlCompleted, [this, alive](HRESULT hr2, IUnknown* controller) -> HRESULT {
                     if (alive.expired()) return S_OK;
                     if (FAILED(hr2) || !controller) {
-                        if (onReady_) onReady_(false, "окно WebView2 не создалось (" + hrText(hr2) + ")");
+                        if (onReady_) onReady_(false, tr("окно WebView2 не создалось (", "the WebView2 window was not created (") + hrText(hr2) + ")");
                         return S_OK;
                     }
                     controller_ = controller;
                     controller_->AddRef();
                     vcall(controller_, ctl::GetCoreWebView2, &view_);
                     if (!view_) {
-                        if (onReady_) onReady_(false, "WebView2 не отдал страницу");
+                        if (onReady_) onReady_(false, tr("WebView2 не отдал страницу", "WebView2 did not provide the page"));
                         return S_OK;
                     }
                     setDark(dark_);
@@ -261,7 +262,7 @@ bool WebView::create(HWND parent, const std::wstring& dataDir, const std::wstrin
                             BOOL ok = TRUE;
                             if (a) vcall(a, args::NavIsSuccess, &ok);
                             ready_ = ok != FALSE;
-                            if (onReady_) onReady_(ready_, ready_ ? "" : "страница не загрузилась");
+                            if (onReady_) onReady_(ready_, ready_ ? "" : tr("страница не загрузилась", "the page did not load"));
                             return S_OK;
                         });
                     vcall(view_, wv::AddNavigationCompleted, nav, &tok);
@@ -270,12 +271,12 @@ bool WebView::create(HWND parent, const std::wstring& dataDir, const std::wstrin
                     resize();
                     vcall(controller_, ctl::PutIsVisible, TRUE);
                     const HRESULT nh = vcall(view_, wv::NavigateToString, html_.c_str());
-                    if (FAILED(nh) && onReady_) onReady_(false, "страница не открылась (" + hrText(nh) + ")");
+                    if (FAILED(nh) && onReady_) onReady_(false, tr("страница не открылась (", "the page did not open (") + hrText(nh) + ")");
                     return S_OK;
                 });
             const HRESULT ch = vcall(env_, env::CreateController, parent_, ctlHandler);
             ctlHandler->Release();
-            if (FAILED(ch) && onReady_) onReady_(false, "окно WebView2 не создалось (" + hrText(ch) + ")");
+            if (FAILED(ch) && onReady_) onReady_(false, tr("окно WebView2 не создалось (", "the WebView2 window was not created (") + hrText(ch) + ")");
             return S_OK;
         });
     const HRESULT hr = createEnv(nullptr, userData.c_str(), nullptr, envHandler);
@@ -283,8 +284,8 @@ bool WebView::create(HWND parent, const std::wstring& dataDir, const std::wstrin
     if (FAILED(hr)) {
         g_token.reset();
         return fail(hr == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)
-                        ? "WebView2 Runtime не установлен"
-                        : "движок WebView2 не запустился (" + hrText(hr) + ")");
+                        ? std::string(tr("WebView2 Runtime не установлен", "WebView2 Runtime is not installed"))
+                        : tr("движок WebView2 не запустился (", "the WebView2 engine did not start (") + hrText(hr) + ")");
     }
     return true;
 }

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "lang.h"
 #include "log.h"
 #include "mdns.h"
 #include "net.h"
@@ -59,7 +60,7 @@ public:
     void show(const std::wstring& text) {
         thread_ = std::thread([this, text] {
             tid_ = GetCurrentThreadId();
-            const int r = MessageBoxW(nullptr, text.c_str(), L"ComboPad — новый iPad",
+            const int r = MessageBoxW(nullptr, text.c_str(), tr(L"ComboPad — новый iPad", L"ComboPad — new iPad"),
                                       MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND);
             answer_ = r == IDYES ? IDYES : IDNO;
         });
@@ -169,10 +170,13 @@ std::wstring Session::virtualDisplayText() const {
     const VirtualDisplay::Snapshot s = vdisp_.snapshot();
     switch (s.state) {
         case VirtualDisplay::State::Ready:
-            return L"Второй монитор: iPad, " + std::to_wstring(s.rect.right - s.rect.left) + L"×" +
+            return tr(L"Второй монитор: iPad, ", L"Second monitor: iPad, ") +
+                   std::to_wstring(s.rect.right - s.rect.left) + L"×" +
                    std::to_wstring(s.rect.bottom - s.rect.top);
-        case VirtualDisplay::State::Starting: return L"Второй монитор: подключается…";
-        case VirtualDisplay::State::Error: return L"Второй монитор: " + logx::fromUtf8(s.message);
+        case VirtualDisplay::State::Starting: return tr(L"Второй монитор: подключается…", L"Second monitor: connecting…");
+        case VirtualDisplay::State::Error:
+            // Сообщение написано для iPad (по-русски) — на ПК показать на языке программы.
+            return tr(L"Второй монитор: ", L"Second monitor: ") + logx::fromUtf8(lang::fromRu(s.message));
         case VirtualDisplay::State::Off: break;
     }
     return L"";
@@ -528,12 +532,21 @@ bool Session::pairByCode(SOCKET s, const std::string& id, const std::string& ipa
 
     crypto::Pairing old;
     const bool hadOther = crypto::loadPairing(old) && old.deviceId != id;
-    std::wstring text = L"iPad «" + logx::fromUtf8(shownName) +
-                        L"» хочет подключиться к этому компьютеру по Wi-Fi.\n\n"
-                        L"Код:   " + std::wstring(code) +
-                        L"\n\nНа экране iPad сейчас такой же код?\n"
-                        L"Нажмите «Да», только если коды совпадают. Потом подтвердите код и на iPad.";
-    if (hadOther) text += L"\n\nРанее привязанный iPad будет забыт (по кабелю он продолжит работать).";
+    std::wstring text =
+        lang::english()
+            ? L"iPad “" + logx::fromUtf8(shownName) +
+                  L"” wants to connect to this computer over Wi-Fi.\n\n"
+                  L"Code:   " + std::wstring(code) +
+                  L"\n\nDoes the iPad show the same code right now?\n"
+                  L"Click “Yes” only if the codes match. Then confirm the code on the iPad too."
+            : L"iPad «" + logx::fromUtf8(shownName) +
+                  L"» хочет подключиться к этому компьютеру по Wi-Fi.\n\n"
+                  L"Код:   " + std::wstring(code) +
+                  L"\n\nНа экране iPad сейчас такой же код?\n"
+                  L"Нажмите «Да», только если коды совпадают. Потом подтвердите код и на iPad.";
+    if (hadOther)
+        text += tr(L"\n\nРанее привязанный iPad будет забыт (по кабелю он продолжит работать).",
+                   L"\n\nThe previously paired iPad will be forgotten (it will keep working over the cable).");
 
     // Окно с кодом: в окне программы, а если его нет — обычное окно Windows.
     ConfirmDialog dialog;

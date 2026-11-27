@@ -1,5 +1,7 @@
 #include "monitors.h"
 
+#include "lang.h"
+
 namespace {
 
 // Понятное имя монитора («DELL U2720Q») по имени GDI-устройства (\\.\DISPLAY1).
@@ -53,12 +55,12 @@ std::vector<MonitorInfo> enumMonitors() {
         MonitorInfo& m = list[i];
         const long w = m.rc.right - m.rc.left;
         const long h = m.rc.bottom - m.rc.top;
-        std::wstring label = L"Монитор " + std::to_wstring(i + 1);
         std::wstring friendly = friendlyName(m.device);
         m.name = friendly;
-        if (!friendly.empty()) label += L" — " + friendly;
-        label += L" (" + std::to_wstring(w) + L"×" + std::to_wstring(h) + (m.primary ? L", основной)" : L")");
-        m.label = label;
+        const std::wstring rest = (friendly.empty() ? L"" : L" — " + friendly) + L" (" + std::to_wstring(w) + L"×" +
+                                  std::to_wstring(h);
+        m.label = L"Монитор " + std::to_wstring(i + 1) + rest + (m.primary ? L", основной)" : L")");
+        m.labelEn = L"Monitor " + std::to_wstring(i + 1) + rest + (m.primary ? L", primary)" : L")");
     }
     return list;
 }
@@ -71,3 +73,5 @@ RECT virtualDesktopRect() {
     rc.bottom = rc.top + GetSystemMetrics(SM_CYVIRTUALSCREEN);
     return rc;
 }
+
+const std::wstring& MonitorInfo::shown() const { return lang::english() ? labelEn : label; }
