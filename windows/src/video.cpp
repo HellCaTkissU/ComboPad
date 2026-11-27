@@ -143,7 +143,7 @@ void VideoStreamer::threadMain() {
                 const int srcW = target.rc.right - target.rc.left;
                 const int srcH = target.rc.bottom - target.rc.top;
                 if (target.device.empty()) {
-                    err = "Для зеркала выберите в меню ComboPad на ПК один монитор (не «Все мониторы»)";
+                    err = "Для зеркала выберите в окне ComboPad на ПК («Перо и экран») один монитор, а не «Все мониторы».";
                 } else if (srcW < 16 || srcH < 16) {
                     err = "Монитор не найден";
                 } else if (!capture.open(target.device, target.rc, true, err)) {

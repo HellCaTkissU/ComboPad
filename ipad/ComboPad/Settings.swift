@@ -16,14 +16,14 @@ enum PencilAction: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .none: return "Ничего"
-        case .radialMenu: return "Радиальное меню"
-        case .toggleEraser: return "Ластик ↔ кисть"
-        case .undo: return "Отмена"
-        case .redo: return "Повтор"
-        case .holdBarrel: return "Кнопка пера, пока сжато"
-        case .holdSpace: return "Пробел (сдвиг холста), пока сжато"
-        case .holdAlt: return "Alt (пипетка), пока сжато"
+        case .none: return tr("Ничего", "Nothing")
+        case .radialMenu: return tr("Радиальное меню", "Radial menu")
+        case .toggleEraser: return tr("Ластик ↔ кисть", "Eraser ↔ brush")
+        case .undo: return tr("Отмена", "Undo")
+        case .redo: return tr("Повтор", "Redo")
+        case .holdBarrel: return tr("Кнопка пера, пока сжато", "Pen button while squeezed")
+        case .holdSpace: return tr("Пробел (сдвиг холста), пока сжато", "Space (pan canvas) while squeezed")
+        case .holdAlt: return tr("Alt (пипетка), пока сжато", "Alt (eyedropper) while squeezed")
         }
     }
 
@@ -46,20 +46,20 @@ enum FingerMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .gestures: return "Жесты"
-        case .touch: return "Касания"
-        case .off: return "Выключены"
+        case .gestures: return tr("Жесты", "Gestures")
+        case .touch: return tr("Касания", "Touch")
+        case .off: return tr("Выключены", "Off")
         }
     }
 
     var details: String {
         switch self {
         case .gestures:
-            return "Один палец не делает ничего (можно класть ладонь). Тап двумя пальцами — отмена, тремя — повтор. Двумя пальцами двигаешь, масштабируешь и поворачиваешь холст — как на сенсорном экране."
+            return tr("Один палец не делает ничего (можно класть ладонь). Тап двумя пальцами — отмена, тремя — повтор. Двумя пальцами двигаешь, масштабируешь и поворачиваешь холст — как на сенсорном экране.", "One finger does nothing (you can rest your palm). A two-finger tap undoes, a three-finger tap redoes. Pan, zoom and rotate the canvas with two fingers — like on a touch screen.")
         case .touch:
-            return "Пальцы работают как сенсорный экран Windows: тап — клик, перетаскивание, прокрутка, жесты."
+            return tr("Пальцы работают как сенсорный экран Windows: тап — клик, перетаскивание, прокрутка, жесты.", "Fingers work as a Windows touch screen: tap to click, drag, scroll, gestures.")
         case .off:
-            return "Пальцы ничего не делают — работает только Pencil."
+            return tr("Пальцы ничего не делают — работает только Pencil.", "Fingers do nothing — only the Pencil works.")
         }
     }
 }
@@ -74,9 +74,9 @@ enum PanelSide: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .left: return "Слева"
-        case .right: return "Справа"
-        case .hidden: return "Скрыта"
+        case .left: return tr("Слева", "Left")
+        case .right: return tr("Справа", "Right")
+        case .hidden: return tr("Скрыта", "Hidden")
         }
     }
 }
@@ -112,17 +112,17 @@ enum WorkMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .tablet: return "Планшет"
-        case .mirror: return "Зеркало"
-        case .monitor: return "Монитор"
+        case .tablet: return tr("Планшет", "Tablet")
+        case .mirror: return tr("Зеркало", "Mirror")
+        case .monitor: return tr("Монитор", "Monitor")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .tablet: return "Перо управляет монитором ПК, на iPad картинки нет — минимальная задержка"
-        case .mirror: return "Экран выбранного монитора ПК показывается на iPad, рисуешь прямо по нему"
-        case .monitor: return "iPad — второй экран Windows: переносишь на него окна и рисуешь прямо по ним"
+        case .tablet: return tr("Перо управляет монитором ПК, на iPad картинки нет — минимальная задержка", "The pen controls the PC monitor, no picture on the iPad — lowest latency")
+        case .mirror: return tr("Экран выбранного монитора ПК показывается на iPad, рисуешь прямо по нему", "The chosen PC monitor is shown on the iPad and you draw right on it")
+        case .monitor: return tr("iPad — второй экран Windows: переносишь на него окна и рисуешь прямо по ним", "The iPad is a second Windows screen: move windows onto it and draw right on them")
         }
     }
 
@@ -148,10 +148,10 @@ enum MonitorPosition: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .right: return "Справа"
-        case .left: return "Слева"
-        case .top: return "Сверху"
-        case .bottom: return "Снизу"
+        case .right: return tr("Справа", "Right")
+        case .left: return tr("Слева", "Left")
+        case .top: return tr("Сверху", "Above")
+        case .bottom: return tr("Снизу", "Below")
         }
     }
 }
@@ -166,17 +166,17 @@ enum VideoQuality: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .sharp: return "Чётко"
-        case .balanced: return "Баланс"
-        case .fast: return "Быстро"
+        case .sharp: return tr("Чётко", "Sharp")
+        case .balanced: return tr("Баланс", "Balanced")
+        case .fast: return tr("Быстро", "Fast")
         }
     }
 
     var details: String {
         switch self {
-        case .sharp: return "полное разрешение iPad, 40 Мбит/с"
-        case .balanced: return "80% разрешения, 20 Мбит/с"
-        case .fast: return "60% разрешения, 10 Мбит/с — для Wi-Fi и слабых ПК"
+        case .sharp: return tr("полное разрешение iPad, 40 Мбит/с", "full iPad resolution, 40 Mbit/s")
+        case .balanced: return tr("80% разрешения, 20 Мбит/с", "80% resolution, 20 Mbit/s")
+        case .fast: return tr("60% разрешения, 10 Мбит/с — для Wi-Fi и слабых ПК", "60% resolution, 10 Mbit/s — for Wi-Fi and slower PCs")
         }
     }
 
@@ -285,6 +285,14 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(allowWiFi, forKey: "allowWiFi") }
     }
 
+    /// Язык интерфейса. Меняется сразу, без перезапуска.
+    @Published var language: AppLanguage {
+        didSet {
+            defaults.set(language.rawValue, forKey: L10n.storageKey)
+            L10n.apply(language)
+        }
+    }
+
     private init() {
         let d = UserDefaults.standard
         mode = WorkMode(rawValue: d.string(forKey: "mode") ?? "") ?? .mirror
@@ -306,6 +314,7 @@ final class AppSettings: ObservableObject {
         showPenDot = d.object(forKey: "showPenDot") as? Bool ?? true
         haptics = d.object(forKey: "haptics") as? Bool ?? true
         allowWiFi = d.object(forKey: "allowWiFi") as? Bool ?? true
+        language = AppLanguage(rawValue: d.string(forKey: L10n.storageKey) ?? "") ?? .system
     }
 
     func resetPressure() {

@@ -7,7 +7,7 @@ struct SidePanel: View {
     var body: some View {
         let profile = profiles.active
         VStack(spacing: 8) {
-            Text(profile.name)
+            Text(profile.displayName)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Brand.muted)
                 .lineLimit(2)
@@ -34,7 +34,7 @@ struct PanelButton: View {
     @State private var pressStart = Date()
 
     var body: some View {
-        Text(action.title)
+        Text(action.label)
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(foreground)
             .lineLimit(2)

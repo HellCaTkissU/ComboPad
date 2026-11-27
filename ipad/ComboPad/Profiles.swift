@@ -16,6 +16,11 @@ struct KeyAction: Codable, Hashable, Identifiable {
     }
 }
 
+extension KeyAction {
+    /// Название на экране: у готовых кнопок — на языке интерфейса, свои — как написаны.
+    var label: String { L10n.builtIn(title) }
+}
+
 /// Готовые действия, из которых собираются панель и радиальное меню.
 enum ActionCatalog {
     // Модификаторы и пробел — «держать».
@@ -65,6 +70,9 @@ struct Profile: Codable, Identifiable, Equatable {
     var radial: [KeyAction]
     var undo: KeyAction
     var redo: KeyAction
+
+    /// Название на экране («Остальные программы» — на языке интерфейса).
+    var displayName: String { L10n.builtIn(name) }
 }
 
 enum DefaultProfiles {

@@ -208,7 +208,7 @@ final class PenSurfaceView: UIView, UIPencilInteractionDelegate, CursorSink {
         CATransaction.commit()
         updateCursorLayer()
 
-        nameLabel.text = connected && !video ? targetDisplay?.name : nil
+        nameLabel.text = connected && !video ? targetDisplay.map { L10n.fromPC($0.name) } : nil
         nameLabel.sizeToFit()
         nameLabel.frame.origin = CGPoint(x: rect.minX + 14, y: rect.maxY - nameLabel.bounds.height - 10)
 
@@ -583,16 +583,16 @@ final class PenSurfaceView: UIView, UIPencilInteractionDelegate, CursorSink {
         case .toggleEraser:
             guard trigger == .tap else { return }
             penState.eraser.toggle()
-            penState.flash(penState.eraser ? "Ластик" : "Кисть")
+            penState.flash(penState.eraser ? tr("Ластик", "Eraser") : tr("Кисть", "Brush"))
             resendHoverState()
         case .undo:
             guard trigger == .tap else { return }
             link.sendAction(.tap, profiles.active.undo.combo)
-            penState.flash("Отмена")
+            penState.flash(tr("Отмена", "Undo"))
         case .redo:
             guard trigger == .tap else { return }
             link.sendAction(.tap, profiles.active.redo.combo)
-            penState.flash("Повтор")
+            penState.flash(tr("Повтор", "Redo"))
         case .holdBarrel:
             switch trigger {
             case .began: barrelHeld = true
@@ -643,7 +643,7 @@ final class PenSurfaceView: UIView, UIPencilInteractionDelegate, CursorSink {
 
     private func performItem(_ item: KeyAction, at point: CGPoint) {
         link.sendAction(.tap, item.combo)
-        penState.flash(item.title)
+        penState.flash(item.label)
         if settings.haptics { canvasFeedback.alignmentOccurred(at: point) }
     }
 
@@ -652,13 +652,13 @@ final class PenSurfaceView: UIView, UIPencilInteractionDelegate, CursorSink {
     @objc private func onTwoFingerTap() {
         guard fingerMode == .gestures, connected else { return }
         link.sendAction(.tap, profiles.active.undo.combo)
-        penState.flash("Отмена")
+        penState.flash(tr("Отмена", "Undo"))
     }
 
     @objc private func onThreeFingerTap() {
         guard fingerMode == .gestures, connected else { return }
         link.sendAction(.tap, profiles.active.redo.combo)
-        penState.flash("Повтор")
+        penState.flash(tr("Повтор", "Redo"))
     }
 
     @objc private func onFourFingerTap() {

@@ -39,21 +39,21 @@ struct PairingView: View {
                     .tint(Brand.accent)
                     .offset(x: 46, y: 26)
             }
-            title("Ищу ПК в сети Wi-Fi…")
+            title(tr("Ищу ПК в сети Wi-Fi…", "Looking for the PC on Wi-Fi…"))
             VStack(alignment: .leading, spacing: 10) {
-                line("На ПК должен быть запущен ComboPad.")
-                line("ПК и iPad — в одной сети Wi-Fi (ПК может быть подключён к тому же роутеру проводом).")
-                line("Когда ПК найдёт iPad, на обоих экранах появится одинаковый код.")
+                line(tr("На ПК должен быть запущен ComboPad.", "ComboPad must be running on the PC."))
+                line(tr("ПК и iPad — в одной сети Wi-Fi (ПК может быть подключён к тому же роутеру проводом).", "The PC and the iPad are on the same Wi-Fi network (the PC may be wired to the same router)."))
+                line(tr("Когда ПК найдёт iPad, на обоих экранах появится одинаковый код.", "When the PC finds the iPad, the same code will appear on both screens."))
             }
             if let ip = NetInfo.wifiAddress() {
-                caption("Адрес iPad в сети: \(ip)")
+                caption(tr("Адрес iPad в сети: \(ip)", "iPad address: \(ip)"))
             } else {
-                Text("iPad не подключён к Wi-Fi — включи Wi-Fi в настройках iPad.")
+                Text(tr("iPad не подключён к Wi-Fi — включи Wi-Fi в настройках iPad.", "The iPad isn't on Wi-Fi — turn on Wi-Fi in iPad Settings."))
                     .font(.footnote)
                     .foregroundStyle(Brand.warn)
                     .multilineTextAlignment(.center)
             }
-            Button("Отмена") { link.cancelPairing() }
+            Button(tr("Отмена", "Cancel")) { link.cancelPairing() }
                 .buttonStyle(BrandButtonStyle(prominent: false))
         }
     }
@@ -61,10 +61,10 @@ struct PairingView: View {
     private func confirm(code: String, pc: String) -> some View {
         VStack(spacing: 18) {
             BrandIcon(systemName: "desktopcomputer", size: 64)
-            title("Подключить «\(pc)»?")
+            title(tr("Подключить «\(pc)»?", "Connect “\(pc)”?"))
             CodeDigits(code: code)
                 .padding(.vertical, 4)
-            Text("Такой же код должен быть сейчас на экране ПК.\nЕсли коды разные — нажми «Отмена».")
+            Text(tr("Такой же код должен быть сейчас на экране ПК.\nЕсли коды разные — нажми «Отмена».", "The PC screen should show the same code right now.\nIf the codes differ, tap Cancel."))
                 .font(.system(size: 16))
                 .foregroundStyle(Brand.muted)
                 .multilineTextAlignment(.center)
@@ -72,14 +72,14 @@ struct PairingView: View {
                 Button {
                     link.answerPairingCode(matches: false)
                 } label: {
-                    Text("Отмена").frame(minWidth: 110)
+                    Text(tr("Отмена", "Cancel")).frame(minWidth: 110)
                 }
                 .buttonStyle(BrandButtonStyle(prominent: false))
 
                 Button {
                     link.answerPairingCode(matches: true)
                 } label: {
-                    Label("Код совпадает", systemImage: "checkmark").frame(minWidth: 170)
+                    Label(tr("Код совпадает", "Code matches"), systemImage: "checkmark").frame(minWidth: 170)
                 }
                 .buttonStyle(BrandButtonStyle())
             }
@@ -93,9 +93,9 @@ struct PairingView: View {
                 .opacity(0.55)
             ProgressView()
                 .tint(Brand.accent)
-            title("Теперь нажми «Код совпадает» на ПК")
-            caption("Окно с этим же кодом открыто на «\(pc)».")
-            Button("Отмена") { link.cancelPairing() }
+            title(tr("Теперь нажми «Код совпадает» на ПК", "Now confirm the code on the PC"))
+            caption(tr("Окно с этим же кодом открыто на «\(pc)».", "A window with the same code is open on “\(pc)”."))
+            Button(tr("Отмена", "Cancel")) { link.cancelPairing() }
                 .buttonStyle(BrandButtonStyle(prominent: false))
         }
     }
@@ -103,9 +103,9 @@ struct PairingView: View {
     private func done(pc: String) -> some View {
         VStack(spacing: 16) {
             BrandIcon(systemName: "checkmark", size: 64, tint: Brand.ok)
-            title("«\(pc)» подключён по Wi-Fi")
-            caption("В следующий раз ПК найдёт iPad в сети сам — ничего нажимать не нужно.")
-            Button("Готово") { link.dismissPairingMessage() }
+            title(tr("«\(pc)» подключён по Wi-Fi", "“\(pc)” is connected over Wi-Fi"))
+            caption(tr("В следующий раз ПК найдёт iPad в сети сам — ничего нажимать не нужно.", "Next time the PC will find the iPad on the network by itself — no need to tap anything."))
+            Button(tr("Готово", "Done")) { link.dismissPairingMessage() }
                 .buttonStyle(BrandButtonStyle())
         }
     }
@@ -113,16 +113,16 @@ struct PairingView: View {
     private func failed(_ text: String) -> some View {
         VStack(spacing: 16) {
             BrandIcon(systemName: "exclamationmark.triangle.fill", size: 64, tint: Brand.warn)
-            title("Не получилось подключить")
+            title(tr("Не получилось подключить", "Couldn't connect"))
             Text(text)
                 .font(.system(size: 16))
                 .foregroundStyle(Brand.text.opacity(0.85))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 12) {
-                Button("Закрыть") { link.dismissPairingMessage() }
+                Button(tr("Закрыть", "Close")) { link.dismissPairingMessage() }
                     .buttonStyle(BrandButtonStyle(prominent: false))
-                Button("Ещё раз") { link.startPairing() }
+                Button(tr("Ещё раз", "Try again")) { link.startPairing() }
                     .buttonStyle(BrandButtonStyle())
             }
         }

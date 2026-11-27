@@ -37,7 +37,18 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Picker("Режим", selection: $settings.mode) {
+                    Picker("Язык · Language", selection: $settings.language) {
+                        ForEach(AppLanguage.allCases) { l in
+                            Text(l.title).tag(l)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Язык · Language")
+                }
+
+                Section {
+                    Picker(tr("Режим", "Mode"), selection: $settings.mode) {
                         ForEach(WorkMode.allCases) { m in
                             Label(m.title, systemImage: m.icon).tag(m)
                         }
@@ -47,36 +58,36 @@ struct SettingsView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {
-                    Text("Режим")
+                    Text(tr("Режим", "Mode"))
                 }
 
                 if settings.mode == .monitor {
                     Section {
-                        Picker("Расположение", selection: $settings.monitorPosition) {
+                        Picker(tr("Расположение", "Position"), selection: $settings.monitorPosition) {
                             ForEach(MonitorPosition.allCases) { p in
                                 Text(p.title).tag(p)
                             }
                         }
                         .pickerStyle(.segmented)
-                        Picker("Масштаб интерфейса Windows", selection: $settings.monitorScale) {
-                            Text("Не менять").tag(0)
+                        Picker(tr("Масштаб интерфейса Windows", "Windows scaling"), selection: $settings.monitorScale) {
+                            Text(tr("Не менять", "Don't change")).tag(0)
                             ForEach([150, 175, 200, 225, 250], id: \.self) { v in
                                 Text("\(v)%").tag(v)
                             }
                         }
                         if let t = link.target, link.videoInfo != nil {
-                            LabeledContent("Монитор на ПК", value: "\(t.width)×\(t.height)")
+                            LabeledContent(tr("Монитор на ПК", "Monitor on the PC"), value: "\(t.width)×\(t.height)")
                         }
                     } header: {
-                        Text("Второй монитор")
+                        Text(tr("Второй монитор", "Second monitor"))
                     } footer: {
-                        Text("Монитор появляется в Windows, пока iPad подключён в этом режиме, и исчезает через 15 секунд после отключения. Разрешение — как у экрана iPad; повернёшь iPad — повернётся и монитор. Нужен драйвер Parsec VDD на ПК (окно ComboPad → «Второй монитор»).")
+                        Text(tr("Монитор появляется в Windows, пока iPad подключён в этом режиме, и исчезает через 15 секунд после отключения. Разрешение — как у экрана iPad; повернёшь iPad — повернётся и монитор. Нужен драйвер Parsec VDD на ПК (окно ComboPad → «Второй монитор»).", "The monitor appears in Windows while the iPad is connected in this mode and disappears 15 seconds after it disconnects. Its resolution matches the iPad screen; rotate the iPad and the monitor rotates too. Needs the Parsec VDD driver on the PC (ComboPad window → Second monitor)."))
                     }
                 }
 
                 if settings.mode.hasVideo {
                     Section {
-                        Picker("Качество", selection: $settings.videoQuality) {
+                        Picker(tr("Качество", "Quality"), selection: $settings.videoQuality) {
                             ForEach(VideoQuality.allCases) { q in
                                 Text(q.title).tag(q)
                             }
@@ -85,23 +96,23 @@ struct SettingsView: View {
                         Text(settings.videoQuality.details)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
-                        Picker("Частота кадров", selection: $settings.videoFps) {
-                            Text("30 к/с").tag(30)
-                            Text("60 к/с").tag(60)
-                            Text("120 к/с").tag(120)
+                        Picker(tr("Частота кадров", "Frame rate"), selection: $settings.videoFps) {
+                            Text(tr("30 к/с", "30 fps")).tag(30)
+                            Text(tr("60 к/с", "60 fps")).tag(60)
+                            Text(tr("120 к/с", "120 fps")).tag(120)
                         }
                         .pickerStyle(.segmented)
-                        Toggle("Мгновенный штрих", isOn: $settings.wetInk)
+                        Toggle(tr("Мгновенный штрих", "Instant ink"), isOn: $settings.wetInk)
                         if let v = link.videoInfo {
-                            LabeledContent("Видео", value: "\(v.width)×\(v.height)")
-                            LabeledContent("Экран ПК", value: "\(v.sourceWidth)×\(v.sourceHeight)")
-                            LabeledContent("Захват", value: v.capture)
-                            LabeledContent("Кодировщик", value: v.encoder)
+                            LabeledContent(tr("Видео", "Video"), value: "\(v.width)×\(v.height)")
+                            LabeledContent(tr("Экран ПК", "PC screen"), value: "\(v.sourceWidth)×\(v.sourceHeight)")
+                            LabeledContent(tr("Захват", "Capture"), value: L10n.fromPC(v.capture))
+                            LabeledContent(tr("Кодировщик", "Encoder"), value: L10n.fromPC(v.encoder))
                         }
                     } header: {
-                        Text("Видео")
+                        Text(tr("Видео", "Video"))
                     } footer: {
-                        Text("Если картинка дёргается — выберите «Быстро» или 30 к/с. 120 к/с — только для мощной видеокарты. «Мгновенный штрих» — тонкая временная линия под Pencil, пока картинка с ПК догоняет.")
+                        Text(tr("Если картинка дёргается — выберите «Быстро» или 30 к/с. 120 к/с — только для мощной видеокарты. «Мгновенный штрих» — тонкая временная линия под Pencil, пока картинка с ПК догоняет.", "If the picture stutters, choose Fast or 30 fps. 120 fps is only for a powerful graphics card. Instant ink draws a thin temporary line under the Pencil while the picture from the PC catches up."))
                     }
                 }
 
@@ -111,7 +122,7 @@ struct SettingsView: View {
                         .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            Text("Кривая")
+                            Text(tr("Кривая", "Curve"))
                             Spacer()
                             Text(curveLabel).foregroundStyle(.secondary)
                         }
@@ -119,52 +130,52 @@ struct SettingsView: View {
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            Text("100% нажима при силе")
+                            Text(tr("100% нажима при силе", "100% pressure at force"))
                             Spacer()
                             Text("\(Int((settings.pressureFullAt * 100).rounded()))%").foregroundStyle(.secondary)
                         }
                         Slider(value: $settings.pressureFullAt, in: 0.3...1.0)
                     }
-                    Button("Сбросить нажим") {
+                    Button(tr("Сбросить нажим", "Reset pressure")) {
                         settings.resetPressure()
                     }
                 } header: {
-                    Text("Нажим")
+                    Text(tr("Нажим", "Pressure"))
                 } footer: {
-                    Text("Кривая левее — мягче: толстая линия получается при лёгком нажиме. Правее — жёстче.")
+                    Text(tr("Кривая левее — мягче: толстая линия получается при лёгком нажиме. Правее — жёстче.", "Move the curve left for softer (a thick line with light pressure), right for firmer."))
                 }
 
                 Section {
-                    Picker("Двойной тап", selection: $settings.doubleTapAction) {
+                    Picker(tr("Двойной тап", "Double-tap"), selection: $settings.doubleTapAction) {
                         ForEach(PencilAction.tapChoices) { action in
                             Text(action.title).tag(action)
                         }
                     }
-                    Picker("Сжатие", selection: $settings.squeezeAction) {
+                    Picker(tr("Сжатие", "Squeeze"), selection: $settings.squeezeAction) {
                         ForEach(PencilAction.allCases) { action in
                             Text(action.title).tag(action)
                         }
                     }
-                    Toggle("Тактильный отклик в ручке", isOn: $settings.haptics)
+                    Toggle(tr("Тактильный отклик в ручке", "Haptic feedback in the pencil"), isOn: $settings.haptics)
                 } header: {
                     Text("Apple Pencil Pro")
                 }
 
                 Section {
-                    Picker("Пальцы", selection: $settings.fingerMode) {
+                    Picker(tr("Пальцы", "Fingers"), selection: $settings.fingerMode) {
                         ForEach(FingerMode.allCases) { m in
                             Text(m.title).tag(m)
                         }
                     }
                     .pickerStyle(.segmented)
                 } header: {
-                    Text("Пальцы")
+                    Text(tr("Пальцы", "Fingers"))
                 } footer: {
                     Text(settings.fingerMode.details)
                 }
 
                 Section {
-                    Picker("Боковая панель", selection: $settings.panelSide) {
+                    Picker(tr("Боковая панель", "Side panel"), selection: $settings.panelSide) {
                         ForEach(PanelSide.allCases) { s in
                             Text(s.title).tag(s)
                         }
@@ -173,48 +184,51 @@ struct SettingsView: View {
                     NavigationLink {
                         ProfilesView()
                     } label: {
-                        LabeledContent("Профили кнопок", value: profiles.active.name)
+                        LabeledContent(tr("Профили кнопок", "Button profiles"), value: profiles.active.displayName)
                     }
                 } header: {
-                    Text("Кнопки")
+                    Text(tr("Кнопки", "Buttons"))
                 } footer: {
-                    Text("Панель и радиальное меню сами меняются под программу, открытую на ПК: Photoshop, Krita, Clip Studio Paint или остальные.")
+                    Text(tr("Панель и радиальное меню сами меняются под программу, открытую на ПК: Photoshop, Krita, Clip Studio Paint или остальные.", "The panel and the radial menu adapt to the app open on the PC: Photoshop, Krita, Clip Studio Paint or any other."))
                 }
 
                 Section {
-                    Toggle("Сохранять пропорции монитора", isOn: $settings.keepAspect)
-                    Toggle("Показывать точку пера", isOn: $settings.showPenDot)
+                    Toggle(tr("Сохранять пропорции монитора", "Keep monitor proportions"), isOn: $settings.keepAspect)
+                    Toggle(tr("Показывать точку пера", "Show the pen dot"), isOn: $settings.showPenDot)
                     if let t = link.target {
-                        LabeledContent("Область на ПК", value: "\(t.width)×\(t.height)")
+                        LabeledContent(tr("Область на ПК", "Area on the PC"), value: "\(t.width)×\(t.height)")
                     }
                 } header: {
-                    Text("Рабочая область")
+                    Text(tr("Рабочая область", "Work area"))
                 } footer: {
-                    Text("Какой монитор ПК управляется пером — выбирается в окне ComboPad на ПК: «Перо и экран».")
+                    Text(tr("Какой монитор ПК управляется пером — выбирается в окне ComboPad на ПК: «Перо и экран».", "Which PC monitor the pen controls is chosen in the ComboPad window on the PC: Pen & screen."))
                 }
 
                 Section {
-                    Toggle("Подключение по Wi-Fi", isOn: $settings.allowWiFi)
+                    Toggle(tr("Подключение по Wi-Fi", "Wi-Fi connection"), isOn: $settings.allowWiFi)
                     if settings.allowWiFi {
-                        LabeledContent("Адрес iPad", value: NetInfo.wifiAddress() ?? "нет Wi-Fi")
+                        LabeledContent(tr("Адрес iPad", "iPad address"), value: NetInfo.wifiAddress() ?? tr("нет Wi-Fi", "no Wi-Fi"))
                     }
                     Button {
                         settings.allowWiFi = true
                         link.startPairing()
                         dismiss()
                     } label: {
-                        Label("Подключить ПК по Wi-Fi (код)", systemImage: "wifi")
+                        Label(tr("Подключить ПК по Wi-Fi (код)", "Connect the PC over Wi-Fi (code)"), systemImage: "wifi")
                     }
                     .disabled(link.isConnected)
                 } header: {
-                    Text("Подключение")
+                    Text(tr("Подключение", "Connection"))
                 } footer: {
-                    Text("По кабелю работает всегда, задержка меньше. Для Wi-Fi ПК нужно один раз привязать: кабелем или кнопкой выше — на iPad и ПК появится одинаковый код, его нужно подтвердить на обоих. Дальше ПК находит iPad в сети сам. Связь по Wi-Fi зашифрована, чужие устройства подключиться не смогут.\(link.isConnected ? " Чтобы привязать другой ПК, сначала отключите этот." : "")")
+                    Text(tr("По кабелю работает всегда, задержка меньше. Для Wi-Fi ПК нужно один раз привязать: кабелем или кнопкой выше — на iPad и ПК появится одинаковый код, его нужно подтвердить на обоих. Дальше ПК находит iPad в сети сам. Связь по Wi-Fi зашифрована, чужие устройства подключиться не смогут.",
+                            "The cable always works and has lower latency. For Wi-Fi, pair the PC once: with a cable or the button above — the same code will appear on the iPad and the PC, confirm it on both. After that the PC finds the iPad on the network by itself. The Wi-Fi connection is encrypted, other devices can't connect.")
+                         + (link.isConnected ? tr(" Чтобы привязать другой ПК, сначала отключите этот.",
+                                                  " To pair another PC, disconnect this one first.") : ""))
                 }
 
                 Section {
-                    LabeledContent("Версия", value: appVersion)
-                    Button("Показать знакомство ещё раз") {
+                    LabeledContent(tr("Версия", "Version"), value: appVersion)
+                    Button(tr("Показать знакомство ещё раз", "Show the tour again")) {
                         dismiss()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                             settings.onboardingDone = false
@@ -222,11 +236,11 @@ struct SettingsView: View {
                     }
                 }
             }
-            .navigationTitle("Настройки")
+            .navigationTitle(tr("Настройки", "Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Готово") { dismiss() }
+                    Button(tr("Готово", "Done")) { dismiss() }
                 }
             }
         }
@@ -234,16 +248,16 @@ struct SettingsView: View {
 
     private var curveLabel: String {
         let c = settings.pressureCurve
-        if c < 0.85 { return "мягкая" }
-        if c > 1.2 { return "жёсткая" }
-        return "обычная"
+        if c < 0.85 { return tr("мягкая", "soft") }
+        if c > 1.2 { return tr("жёсткая", "firm") }
+        return tr("обычная", "normal")
     }
 
     private var connectionLine: String {
         switch link.status {
-        case .connected(let peer): return "Подключено: \(peer)"
-        case .connecting: return "Подключение…"
-        default: return "ПК не подключён"
+        case .connected(let peer): return tr("Подключено: \(peer)", "Connected: \(peer)")
+        case .connecting: return tr("Подключение…", "Connecting…")
+        default: return tr("ПК не подключён", "PC not connected")
         }
     }
 

@@ -56,7 +56,7 @@ final class RadialMenuView: UIView {
             let mid = start + step / 2
             let r = (RadialMenuView.inner + RadialMenuView.outer) / 2
             let label = UILabel()
-            label.text = items[i].title
+            label.text = items[i].label
             label.font = .systemFont(ofSize: 14, weight: .semibold)
             label.textColor = .white
             label.textAlignment = .center

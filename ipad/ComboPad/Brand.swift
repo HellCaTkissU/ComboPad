@@ -137,7 +137,7 @@ struct CodeDigits: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Код \(code)")
+        .accessibilityLabel(tr("Код \(code)", "Code \(code)"))
     }
 }
 

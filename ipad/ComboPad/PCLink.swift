@@ -275,8 +275,8 @@ final class PCLink: ObservableObject {
             codePairing = nil
             connection?.cancel()
             if wasPairing {
-                stopPairingMode(message: reason.isEmpty ? "Подключение отменено на ПК."
-                                                         : "Подключение отменено на ПК (\(reason)).")
+                stopPairingMode(message: reason.isEmpty ? tr("Подключение отменено на ПК.", "Pairing was cancelled on the PC.")
+                                                         : tr("Подключение отменено на ПК (\(reason)).", "Pairing was cancelled on the PC (\(L10n.fromPC(reason)))."))
             }
         default:
             connection?.cancel()
@@ -290,7 +290,7 @@ final class PCLink: ObservableObject {
         }
         var r = ByteReader(Array(payload[65...]))
         let name = (try? r.str()) ?? ""
-        guard let p = CodePairing(pcPublicKey: Data(payload[0..<65]), pcName: name.isEmpty ? "ПК" : name) else {
+        guard let p = CodePairing(pcPublicKey: Data(payload[0..<65]), pcName: name.isEmpty ? tr("ПК", "PC") : name) else {
             connection?.cancel()
             return
         }
@@ -359,8 +359,10 @@ final class PCLink: ObservableObject {
                     self.updateAdvertisement()
                     return
                 }
-                self.stopPairingMode(message: "ПК не нашёл iPad за 3 минуты. Проверь, что ComboPad запущен на ПК, "
-                                     + "а ПК и iPad подключены к одной сети Wi-Fi.")
+                self.stopPairingMode(message: tr("ПК не нашёл iPad за 3 минуты. Проверь, что ComboPad запущен на ПК, "
+                                     + "а ПК и iPad подключены к одной сети Wi-Fi.",
+                                     "The PC didn't find the iPad in 3 minutes. Make sure ComboPad is running "
+                                     + "on the PC and the PC and the iPad are on the same Wi-Fi network."))
             }
             self.pairingModeTimer = timer
             self.queue.asyncAfter(deadline: .now() + 180, execute: timer)
@@ -526,7 +528,7 @@ final class PCLink: ObservableObject {
         do {
             newListener = try NWListener(using: params, on: NWEndpoint.Port(rawValue: Proto.port)!)
         } catch {
-            publish(.failed("Не удалось открыть порт \(Proto.port): \(error.localizedDescription)"))
+            publish(.failed(tr("Не удалось открыть порт \(Proto.port): \(error.localizedDescription)", "Couldn't open port \(Proto.port): \(error.localizedDescription)")))
             retryListenerLater()
             return
         }
@@ -546,7 +548,7 @@ final class PCLink: ObservableObject {
             case .failed(let error):
                 // Уже есть соединение — оно живёт и без сервера; просто пробуем открыть порт снова.
                 if self.connection == nil {
-                    self.publish(.failed("Порт \(Proto.port) недоступен: \(error.localizedDescription)"))
+                    self.publish(.failed(tr("Порт \(Proto.port) недоступен: \(error.localizedDescription)", "Port \(Proto.port) is unavailable: \(error.localizedDescription)")))
                 }
                 l.cancel()
                 self.listener = nil
@@ -657,7 +659,7 @@ final class PCLink: ObservableObject {
             // Связь оборвалась посреди привязки по коду.
             codePairing = nil
             codeConfirmed = false
-            publishPairing(pairingMode ? .searching : .failed("Связь с ПК прервалась. Попробуй ещё раз."))
+            publishPairing(pairingMode ? .searching : .failed(tr("Связь с ПК прервалась. Попробуй ещё раз.", "The connection to the PC dropped. Try again.")))
         }
         stopPing()
         VideoPipe.shared.reset()
@@ -698,7 +700,7 @@ final class PCLink: ObservableObject {
             let version = (try? r.u16()) ?? 0
             let name = (try? r.str()) ?? ""
             helloDone = true
-            publish(.connected(peer: name.isEmpty ? "ПК" : name))
+            publish(.connected(peer: name.isEmpty ? tr("ПК", "PC") : name))
             if isLocalLink {
                 // По кабелю — передаём ПК секрет для Wi-Fi и свой адрес в сети.
                 sendFrame(Msg.pairInfo(secret: WiFiIdentity.secret, deviceId: WiFiIdentity.deviceId,
@@ -708,7 +710,7 @@ final class PCLink: ObservableObject {
             }
             if version < Proto.version {
                 DispatchQueue.main.async {
-                    self.videoError = "Программа на ПК устарела — режимы «Зеркало» и «Монитор» появятся после её обновления"
+                    self.videoError = tr("Программа на ПК устарела — режимы «Зеркало» и «Монитор» появятся после её обновления", "The PC app is out of date — Mirror and Monitor modes will appear after you update it")
                 }
             }
             sendDisplayRequestIfNeeded(force: true)
@@ -834,7 +836,7 @@ extension PCLink {
         default:  // connected, settings, monitor
             status = .connected(peer: "DESKTOP-ARTIST")
             rttMs = 3.4
-            target = TargetDisplay(width: 2560, height: 1440, name: "Монитор 1")
+            target = TargetDisplay(width: 2560, height: 1440, name: tr("Монитор 1", "Monitor 1"))
         }
     }
 }

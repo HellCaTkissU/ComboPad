@@ -324,7 +324,7 @@ std::string driverProblemText(DriverStatus st) {
         case DriverStatus::Ok: return "";
         case DriverStatus::NotInstalled:
             return "На ПК не установлен драйвер второго монитора Parsec VDD. "
-                   "Меню ComboPad на ПК → «Драйвер второго монитора».";
+                   "Окно ComboPad на ПК → «Второй монитор».";
         case DriverStatus::Disabled: return "Драйвер Parsec VDD отключён в диспетчере устройств Windows — включите его.";
         case DriverStatus::RestartRequired: return "Драйвер Parsec VDD установлен — перезагрузите ПК.";
         case DriverStatus::Problem: return "Драйвер Parsec VDD работает с ошибкой — переустановите его.";

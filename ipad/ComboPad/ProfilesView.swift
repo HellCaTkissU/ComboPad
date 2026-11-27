@@ -7,10 +7,10 @@ struct ProfilesView: View {
     var body: some View {
         List {
             Section {
-                LabeledContent("Программа на ПК", value: store.activeExe.isEmpty ? "—" : store.activeExe)
-                LabeledContent("Профиль сейчас", value: store.active.name)
+                LabeledContent(tr("Программа на ПК", "App on the PC"), value: store.activeExe.isEmpty ? "—" : store.activeExe)
+                LabeledContent(tr("Профиль сейчас", "Current profile"), value: store.active.displayName)
             } footer: {
-                Text("Профиль выбирается сам — по активному окну на ПК.")
+                Text(tr("Профиль выбирается сам — по активному окну на ПК.", "The profile is picked automatically from the active window on the PC."))
             }
             Section {
                 ForEach(store.profiles) { p in
@@ -18,7 +18,7 @@ struct ProfilesView: View {
                         ProfileEditor(profileId: p.id)
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(p.name)
+                            Text(p.displayName)
                             if !p.exeNames.isEmpty {
                                 Text(p.exeNames.joined(separator: ", "))
                                     .font(.footnote)
@@ -28,10 +28,10 @@ struct ProfilesView: View {
                     }
                 }
             } header: {
-                Text("Профили")
+                Text(tr("Профили", "Profiles"))
             }
         }
-        .navigationTitle("Профили кнопок")
+        .navigationTitle(tr("Профили кнопок", "Button profiles"))
     }
 }
 
@@ -62,12 +62,12 @@ struct ProfileEditor: View {
                 Button {
                     adding = .panel
                 } label: {
-                    Label("Добавить кнопку", systemImage: "plus")
+                    Label(tr("Добавить кнопку", "Add button"), systemImage: "plus")
                 }
             } header: {
-                Text("Боковая панель")
+                Text(tr("Боковая панель", "Side panel"))
             } footer: {
-                Text("Кнопки «держать» (Ctrl, Shift, Alt, Пробел) нажаты, пока палец на кнопке. Короткий тап — «залипание» до следующего тапа.")
+                Text(tr("Кнопки «держать» (Ctrl, Shift, Alt, Пробел) нажаты, пока палец на кнопке. Короткий тап — «залипание» до следующего тапа.", "“Hold” buttons (Ctrl, Shift, Alt, Space) stay pressed while your finger is on them. A quick tap latches them until the next tap."))
             }
 
             Section {
@@ -80,30 +80,30 @@ struct ProfileEditor: View {
                     Button {
                         adding = .radial
                     } label: {
-                        Label("Добавить пункт", systemImage: "plus")
+                        Label(tr("Добавить пункт", "Add item"), systemImage: "plus")
                     }
                 }
             } header: {
-                Text("Радиальное меню (до 8 пунктов)")
+                Text(tr("Радиальное меню (до 8 пунктов)", "Radial menu (up to 8 items)"))
             } footer: {
-                Text("Открывается сжатием Apple Pencil Pro. Наведи ручку на пункт и отпусти — или коснись пункта.")
+                Text(tr("Открывается сжатием Apple Pencil Pro. Наведи ручку на пункт и отпусти — или коснись пункта.", "Opens when you squeeze Apple Pencil Pro. Point the pencil at an item and let go — or tap the item."))
             }
 
             Section {
-                LabeledContent("Отмена", value: KeyNames.describe(profile.undo))
-                LabeledContent("Повтор", value: KeyNames.describe(profile.redo))
+                LabeledContent(tr("Отмена", "Undo"), value: KeyNames.describe(profile.undo))
+                LabeledContent(tr("Повтор", "Redo"), value: KeyNames.describe(profile.redo))
             } footer: {
-                Text("Срабатывают на тап двумя и тремя пальцами и на действия Pencil «Отмена» и «Повтор».")
+                Text(tr("Срабатывают на тап двумя и тремя пальцами и на действия Pencil «Отмена» и «Повтор».", "Used for two- and three-finger taps and for the Pencil actions Undo and Redo."))
             }
 
             Section {
-                Button("Вернуть как было", role: .destructive) {
+                Button(tr("Вернуть как было", "Restore defaults"), role: .destructive) {
                     store.reset(profileId)
                 }
             }
         }
         .toolbar { EditButton() }
-        .navigationTitle(profile.name)
+        .navigationTitle(profile.displayName)
         .sheet(item: $adding) { slot in
             ActionPicker { action in
                 edit { p in
@@ -137,7 +137,7 @@ struct ActionPicker: View {
                     NavigationLink {
                         CustomActionEditor(onDone: onPick)
                     } label: {
-                        Label("Своё сочетание…", systemImage: "keyboard")
+                        Label(tr("Своё сочетание…", "Custom shortcut…"), systemImage: "keyboard")
                     }
                 }
                 Section {
@@ -150,14 +150,14 @@ struct ActionPicker: View {
                         .foregroundStyle(Color.primary)
                     }
                 } header: {
-                    Text("Готовые")
+                    Text(tr("Готовые", "Presets"))
                 }
             }
-            .navigationTitle("Добавить")
+            .navigationTitle(tr("Добавить", "Add"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Отмена") { dismiss() }
+                    Button(tr("Отмена", "Cancel")) { dismiss() }
                 }
             }
         }
@@ -178,29 +178,29 @@ struct CustomActionEditor: View {
     var body: some View {
         Form {
             Section {
-                TextField("Название на кнопке", text: $title)
+                TextField(tr("Название на кнопке", "Button label"), text: $title)
             }
             Section {
                 Toggle("Ctrl", isOn: $ctrl)
                 Toggle("Shift", isOn: $shift)
                 Toggle("Alt", isOn: $alt)
                 Toggle("Win", isOn: $win)
-                Picker("Клавиша", selection: $key) {
+                Picker(tr("Клавиша", "Key"), selection: $key) {
                     ForEach(KeyChoice.all) { k in
-                        Text(k.name).tag(k)
+                        Text(L10n.builtIn(k.name)).tag(k)
                     }
                 }
-                Toggle("Держать, пока нажата кнопка", isOn: $hold)
+                Toggle(tr("Держать, пока нажата кнопка", "Hold while the button is pressed"), isOn: $hold)
             } footer: {
-                Text("Получится: \(KeyNames.describe(makeAction()))")
+                Text(tr("Получится: \(KeyNames.describe(makeAction()))", "Result: \(KeyNames.describe(makeAction()))"))
             }
             Section {
-                Button("Добавить") {
+                Button(tr("Добавить", "Add")) {
                     onDone(makeAction())
                 }
             }
         }
-        .navigationTitle("Своё сочетание")
+        .navigationTitle(tr("Своё сочетание", "Custom shortcut"))
     }
 
     private func makeAction() -> KeyAction {
@@ -222,7 +222,7 @@ struct ActionRow: View {
 
     var body: some View {
         HStack {
-            Text(action.title)
+            Text(action.label)
             Spacer()
             Text(KeyNames.describe(action))
                 .font(.footnote.monospaced())
@@ -265,7 +265,7 @@ struct KeyChoice: Hashable, Identifiable {
 /// Человеческие названия сочетаний: «Ctrl+Shift+Z».
 enum KeyNames {
     static func key(_ vk: UInt16) -> String {
-        KeyChoice.all.first(where: { $0.vk == vk })?.name ?? ("0x" + String(vk, radix: 16, uppercase: true))
+        KeyChoice.all.first(where: { $0.vk == vk }).map { L10n.builtIn($0.name) } ?? ("0x" + String(vk, radix: 16, uppercase: true))
     }
 
     static func combo(_ a: KeyAction) -> String {
@@ -280,6 +280,6 @@ enum KeyNames {
     }
 
     static func describe(_ a: KeyAction) -> String {
-        combo(a) + (a.hold ? " · держать" : "")
+        combo(a) + (a.hold ? tr(" · держать", " · hold") : "")
     }
 }

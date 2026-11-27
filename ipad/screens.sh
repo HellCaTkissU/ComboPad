@@ -30,12 +30,15 @@ xcrun simctl bootstatus "$UDID" -b > /dev/null
 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
 xcrun simctl install "$UDID" "$APP"
 
-for s in onboarding waiting pairing connected settings; do
-    xcrun simctl terminate "$UDID" app.combopad.tablet > /dev/null 2>&1 || true
-    xcrun simctl launch "$UDID" app.combopad.tablet -ComboPadScreen "$s" > /dev/null
-    sleep 7
-    xcrun simctl io "$UDID" screenshot "screens/$s.png" > /dev/null 2>&1
-    echo "Снимок: $s"
+# Каждый экран — на русском и на английском («-uiLanguage en»).
+for lang in ru en; do
+    for s in onboarding waiting pairing connected settings; do
+        xcrun simctl terminate "$UDID" app.combopad.tablet > /dev/null 2>&1 || true
+        xcrun simctl launch "$UDID" app.combopad.tablet -ComboPadScreen "$s" -uiLanguage "$lang" > /dev/null
+        sleep 7
+        xcrun simctl io "$UDID" screenshot "screens/$lang-$s.png" > /dev/null 2>&1
+        echo "Снимок: $lang-$s"
+    done
 done
 
 xcrun simctl shutdown "$UDID" || true
